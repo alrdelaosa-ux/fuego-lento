@@ -5,277 +5,318 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fuego lento</title>
 <meta name="description" content="Tu plan de inversión a largo plazo: aportaciones, cartera y simulador. Funciona sin internet y sin cuentas.">
-<meta name="theme-color" content="#1D7A52">
+<meta name="theme-color" content="#1F4E8C">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div>
-      <h1><svg class="flame" viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--accent)" d="M12 2c1 4-3 6-3 10a3 3 0 0 0 6 0c0-1.5-.6-2.6-1-3.4 2.6 1.2 4 3.7 4 6.4A6 6 0 0 1 6 15c0-6 6-8 6-13z"/></svg>Fuego lento</h1>
-      <p class="muted small">Tu cartera a largo plazo. Todo se guarda en este dispositivo: sin cuentas, sin internet, 0 €.</p>
-    </div>
-    <div class="top-right">
-      <p class="xmas" id="xmas"></p>
-      <button type="button" class="ghost icon-btn" id="themeBtn" aria-label="Cambiar tema" title="Cambiar tema">◐</button>
-    </div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 2c1 4-3 6-3 10a3 3 0 0 0 6 0c0-1.5-.6-2.6-1-3.4 2.6 1.2 4 3.7 4 6.4A6 6 0 0 1 6 15c0-6 6-8 6-13z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11h16M5 11v6a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-6M2.5 11H5m14 0h2.5M9 7.5c0-1 1-1.5 1-2.5M13.5 7.5c0-1 1-1.5 1-2.5"/></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4.5 18h1"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3M4 7.5V17a2 2 0 0 0 2 2h14V9H6.5A2.5 2.5 0 0 1 4 7.5zM16 14h.01"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19h16M5 16l4.5-5 3.5 3 6-7M15 7h4v4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8 4.5 4 4.5v13c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-13c-4 0-6.5.5-8 2zM12 6.5v13"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19 12l2-1-1-3-2.2.2-1.3-1.6L17 4.4 14 3l-1.3 1.8h-1.4L10 3 7 4.4l.5 2.2-1.3 1.6L4 8 3 11l2 1-.1 1.4L3 15l1.3 2.9 2.2-.3 1.2 1L7.5 21l3 1 1-2h1l1 2 3-1-.3-2.4 1.2-1 2.2.3L21 15l-2-1.6z"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="bar">
+    <div class="brand"><svg class="brand-flame" aria-hidden="true"><use href="#i-flame"/></svg><span>Fuego lento</span></div>
+    <nav class="tabs" aria-label="Secciones">
+      <a href="#inicio" data-v="inicio"><svg aria-hidden="true"><use href="#i-home"/></svg><span>Inicio</span></a>
+      <a href="#plan" data-v="plan"><svg aria-hidden="true"><use href="#i-plan"/></svg><span>Plan</span></a>
+      <a href="#cartera" data-v="cartera"><svg aria-hidden="true"><use href="#i-wallet"/></svg><span>Cartera</span></a>
+      <a href="#simulador" data-v="simulador"><svg aria-hidden="true"><use href="#i-chart"/></svg><span>Simulador</span></a>
+      <a href="#aprende" data-v="aprende"><svg aria-hidden="true"><use href="#i-book"/></svg><span>Aprende</span></a>
+      <a href="#datos" data-v="datos"><svg aria-hidden="true"><use href="#i-gear"/></svg><span>Datos</span></a>
+    </nav>
+    <button type="button" class="icon-btn" id="themeBtn" aria-label="Cambiar tema" title="Cambiar tema"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18V3z" fill="currentColor"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
   </header>
 
-  <nav class="tabs" aria-label="Secciones">
-    <a href="#inicio" data-v="inicio">Inicio</a>
-    <a href="#plan" data-v="plan">Plan</a>
-    <a href="#cartera" data-v="cartera">Cartera</a>
-    <a href="#simulador" data-v="simulador">Simulador</a>
-    <a href="#aprende" data-v="aprende">Aprende</a>
-    <a href="#datos" data-v="datos">Datos</a>
-  </nav>
+  <main class="wrap">
+    <div id="banner" class="banner" role="status" hidden></div>
 
-  <div id="banner" class="banner" hidden></div>
+    <!-- INICIO -->
+    <section class="view" id="v-inicio" aria-labelledby="h-inicio">
+      <h1 class="sr" id="h-inicio">Inicio</h1>
 
-  <!-- INICIO -->
-  <section class="view" id="v-inicio">
-    <div class="card welcome" id="welcome" hidden>
-      <h2>Bienvenido. Empieza en 3 pasos</h2>
-      <ol>
-        <li>En <a href="#plan">Plan</a>, haz el test de riesgo y apunta tus números.</li>
-        <li>Mira 2 o 3 vídeos de <a href="#aprende">Aprende</a> antes de Navidad.</li>
-        <li>El día de tu primera aportación, apúntala en <a href="#cartera">Cartera</a>.</li>
-      </ol>
-    </div>
-
-    <div class="card reminder" id="reminder" hidden>
-      <div><div class="label">Aportación del mes</div><p id="reminderText" class="strong"></p></div>
-      <button type="button" class="primary" id="quickBtn">Apuntar aportación</button>
-    </div>
-
-    <div class="grid kpis">
-      <div class="card kpi"><div class="label">Valor de la cartera</div><div class="v" id="k-valor">0,00 €</div><div class="s" id="k-valor-s">Sin inversiones todavía</div></div>
-      <div class="card kpi"><div class="label">Has aportado</div><div class="v" id="k-aport">0,00 €</div><div class="s">Dinero tuyo, comisiones incluidas</div></div>
-      <div class="card kpi"><div class="label">Ganancia / pérdida</div><div class="v" id="k-gan">0,00 €</div><div class="s" id="k-gan-s">—</div></div>
-      <div class="card kpi"><div class="label">Rentabilidad anual</div><div class="v" id="k-tir">—</div><div class="s" id="k-tir-s">Necesita unos meses de datos</div></div>
-    </div>
-
-    <div class="card next">
-      <div><div class="label">Tu siguiente paso</div><p id="nextText" class="strong"></p></div>
-      <a class="btn" href="#plan">Ver el plan</a>
-    </div>
-
-    <div class="grid two">
-      <div class="card">
-        <div class="phase"><h3>Racha de aportaciones</h3><span class="num small" id="rachaTxt">0 meses</span></div>
-        <div class="months" id="months"></div>
-        <p class="note">Últimos 12 meses. Verde: mes con aportación.</p>
+      <div class="pot">
+        <div class="pot-ring" id="months" role="img" aria-label="Aportaciones de los últimos 12 meses"></div>
+        <div class="pot-center">
+          <p class="pot-cap">Tu cartera vale</p>
+          <p class="pot-value" id="k-valor">0,00 €</p>
+          <p class="pot-sub" id="k-valor-s">Sin inversiones todavía</p>
+        </div>
+        <p class="pot-streak"><b id="rachaTxt">0 meses</b> seguidos con el fuego encendido</p>
+        <p class="pot-sub" id="xmas"></p>
+        <dl class="pot-stats">
+          <div><dt>Has aportado</dt><dd id="k-aport">0,00 €</dd></div>
+          <div><dt>Ganancia</dt><dd id="k-gan">0,00 €</dd><dd class="pot-mini" id="k-gan-s">—</dd></div>
+          <div><dt>Al año</dt><dd id="k-tir">—</dd><dd class="pot-mini" id="k-tir-s">Necesita unos meses</dd></div>
+        </dl>
       </div>
-      <div class="card">
-        <div class="phase"><h3>Colchón de emergencia</h3><span class="num small" id="colchonTxt">—</span></div>
-        <div class="bar"><i id="colchonBar"></i></div>
-        <div class="phase" style="margin-top:16px"><h3>Objetivo de patrimonio</h3><span class="num small" id="objTxt">—</span></div>
-        <div class="bar"><i id="objBar"></i></div>
-        <p class="note" id="objNote"></p>
+
+      <div class="callout warn" id="reminder" hidden>
+        <p id="reminderText"></p>
+        <button type="button" class="btn primary" id="quickBtn">Apuntar aportación</button>
       </div>
-    </div>
 
-    <div class="card">
-      <div class="phase"><h3>Evolución</h3><span class="legend"><span><i class="dot" style="background:var(--accent)"></i>Valor</span><span><i class="dot" style="background:var(--amber)"></i>Aportado</span></span></div>
-      <div id="evoChart"></div>
-    </div>
-
-    <div class="grid two">
-      <div class="card">
-        <div class="phase"><h3>Reparto: actual y objetivo</h3><span class="small muted" id="repDesv"></span></div>
-        <div id="repBox"></div>
+      <div class="callout" id="welcome" hidden>
+        <div>
+          <h2 class="h3">Empieza en tres pasos</h2>
+          <ol class="steps-mini">
+            <li>Haz el test de riesgo y apunta tus números en <a href="#plan">Plan</a>.</li>
+            <li>Mira dos o tres vídeos de <a href="#aprende">Aprende</a> antes de Navidad.</li>
+            <li>El día de tu primera aportación, apúntala en <a href="#cartera">Cartera</a>.</li>
+          </ol>
+        </div>
       </div>
-      <div class="card">
-        <div class="phase"><h3>Prueba de estrés</h3><span class="chip warn">Prepárate</span></div>
-        <div id="stressBox"></div>
-      </div>
-    </div>
 
-    <div class="card">
-      <h3 style="margin-bottom:10px">Logros</h3>
-      <div class="badges" id="badges"></div>
-    </div>
-  </section>
+      <a class="next" href="#plan">
+        <span class="next-k">Siguiente paso</span>
+        <span class="next-t" id="nextText"></span>
+        <span class="next-go" aria-hidden="true">›</span>
+      </a>
 
-  <!-- PLAN -->
-  <section class="view" id="v-plan" hidden>
-    <div class="banner soft">Esto es educación financiera general, no asesoramiento personalizado. Las decisiones son tuyas. Para dudas concretas, consulta a un asesor registrado en la CNMV.</div>
-    <div id="stepsBox" class="grid"></div>
+      <section class="block">
+        <h2>Metas</h2>
+        <div class="group">
+          <div class="row-item">
+            <div class="ri-top"><span>Colchón de emergencia</span><span class="tnum" id="colchonTxt">—</span></div>
+            <div class="meter"><i id="colchonBar"></i></div>
+          </div>
+          <div class="row-item">
+            <div class="ri-top"><span>Objetivo de patrimonio</span><span class="tnum" id="objTxt">—</span></div>
+            <div class="meter"><i id="objBar"></i></div>
+            <p class="hint" id="objNote"></p>
+          </div>
+        </div>
+      </section>
 
-    <div class="card">
-      <h2>¿Cómo llevas el riesgo?</h2>
-      <p class="muted small" style="margin:4px 0 14px">Cinco preguntas para conocerte. No te dice qué comprar: te ayuda a pensar cuántos sustos aguantas sin vender.</p>
-      <form class="quiz" id="quiz"></form>
-      <div class="row" style="margin-top:14px"><button class="primary" id="quizBtn" type="button">Ver mi resultado</button><span class="status" id="quizStatus" role="status"></span></div>
-      <div id="quizRes" style="margin-top:12px"></div>
-    </div>
+      <section class="block">
+        <div class="block-head"><h2>Evolución</h2><span class="legend"><span><i class="sw" style="background:var(--enamel)"></i>Valor</span><span><i class="sw" style="background:var(--ember)"></i>Aportado</span></span></div>
+        <div class="group pad" id="evoChart"></div>
+      </section>
 
-    <div class="card">
-      <h2 style="margin-bottom:12px">Mis números</h2>
-      <form class="f" id="cfgForm">
-        <label class="fld">Aportación mensual (€)<input id="c-mensual" type="number" min="0" step="1" inputmode="decimal"></label>
-        <label class="fld">Día de la aportación<input id="c-dia" type="number" min="1" max="28" step="1"></label>
-        <label class="fld">Objetivo de patrimonio (€)<input id="c-obj" type="number" min="0" step="100"></label>
-        <label class="fld">Colchón objetivo (€)<input id="c-colchon-obj" type="number" min="0" step="50"></label>
-        <label class="fld">Colchón actual (€)<input id="c-colchon" type="number" min="0" step="10"></label>
+      <section class="block">
+        <div class="block-head"><h2>Reparto</h2><span class="hint" id="repDesv"></span></div>
+        <div class="group pad" id="repBox"></div>
+      </section>
+
+      <section class="block">
+        <h2>Si la bolsa cae un 30 %</h2>
+        <div class="group pad" id="stressBox"></div>
+      </section>
+
+      <section class="block">
+        <h2>Logros</h2>
+        <div class="badges" id="badges"></div>
+      </section>
+    </section>
+
+    <!-- PLAN -->
+    <section class="view" id="v-plan" hidden aria-labelledby="h-plan">
+      <h1 id="h-plan">Tu plan</h1>
+      <p class="lead">Educación financiera general, no asesoramiento. Las decisiones son tuyas; para dudas concretas, un asesor registrado en la CNMV.</p>
+      <div id="stepsBox" class="phases"></div>
+
+      <section class="block">
+        <h2>¿Cuántos sustos aguantas?</h2>
+        <p class="hint">Cinco preguntas. No te dice qué comprar: te ayuda a pensar cuánto riesgo soportas sin vender.</p>
+        <form class="group pad quiz" id="quiz"></form>
+        <div class="actions"><button class="btn primary" id="quizBtn" type="button">Ver mi resultado</button><span class="status" id="quizStatus" role="status"></span></div>
+        <div id="quizRes"></div>
+      </section>
+
+      <section class="block">
+        <h2>Mis números</h2>
+        <form class="group pad form" id="cfgForm">
+          <label class="fld">Aportación mensual (€)<input id="c-mensual" type="number" min="0" step="1" inputmode="decimal"></label>
+          <label class="fld">Día de la aportación<input id="c-dia" type="number" min="1" max="28" step="1" inputmode="numeric"></label>
+          <label class="fld">Objetivo de patrimonio (€)<input id="c-obj" type="number" min="0" step="100" inputmode="decimal"></label>
+          <label class="fld">Colchón objetivo (€)<input id="c-colchon-obj" type="number" min="0" step="50" inputmode="decimal"></label>
+          <label class="fld">Colchón actual (€)<input id="c-colchon" type="number" min="0" step="10" inputmode="decimal"></label>
+        </form>
+        <h3 class="sub">Reparto objetivo <span class="hint">· suma <b id="repSum" class="tnum">0</b> de 100 %</span></h3>
+        <form class="group pad form three" id="repForm">
+          <label class="fld">Renta variable %<input id="r-rv" type="number" min="0" max="100" step="1" inputmode="numeric"></label>
+          <label class="fld">Renta fija %<input id="r-rf" type="number" min="0" max="100" step="1" inputmode="numeric"></label>
+          <label class="fld">Liquidez %<input id="r-mon" type="number" min="0" max="100" step="1" inputmode="numeric"></label>
+        </form>
+        <div class="actions"><button class="btn primary" id="cfgSave" type="button">Guardar mis números</button><span class="status" id="cfgStatus" role="status"></span></div>
+      </section>
+    </section>
+
+    <!-- CARTERA -->
+    <section class="view" id="v-cartera" hidden aria-labelledby="h-cartera">
+      <h1 id="h-cartera">Cartera</h1>
+
+      <section class="block">
+        <div class="block-head"><h2>Mis fondos</h2><span class="hint">Actualiza el precio una vez al mes</span></div>
+        <div id="posBox"></div>
+      </section>
+
+      <section class="block" id="opCard">
+        <div class="block-head"><h2 id="opTitle">Apuntar una operación</h2><button type="button" class="btn ghost sm" id="opCancel" hidden>Cancelar</button></div>
+        <form class="group pad form" id="opForm">
+          <label class="fld wide">Fondo o ETF<select id="o-activo"></select></label>
+          <label class="fld">Tipo<select id="o-tipo"><option value="compra">Aportación</option><option value="venta">Venta</option></select></label>
+          <label class="fld">Fecha<input id="o-fecha" type="date"></label>
+          <label class="fld">Importe (€)<input id="o-importe" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label class="fld">Precio por participación (€)<input id="o-precio" type="number" min="0" step="0.0001" inputmode="decimal"></label>
+          <label class="fld">Participaciones<input id="o-part" type="number" min="0" step="0.000001" inputmode="decimal"></label>
+          <label class="fld">Comisión (€)<input id="o-com" type="number" min="0" step="0.01" value="0" inputmode="decimal"></label>
+          <label class="fld wide">Nota<input id="o-nota" type="text" maxlength="80" placeholder="Opcional"></label>
+        </form>
+        <div class="actions"><button class="btn primary" id="opSave" type="button">Guardar operación</button><span class="status" id="opStatus" role="status"></span></div>
+        <p class="hint">Las participaciones se calculan solas con el importe y el precio. Copia los datos del justificante de tu plataforma.</p>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2 id="actTitle">Añadir un fondo</h2><button type="button" class="btn ghost sm" id="actCancel" hidden>Cancelar</button></div>
+        <form class="group pad form" id="actForm">
+          <label class="fld wide">Nombre<input id="a-nombre" type="text" maxlength="80" placeholder="Ej.: indexado MSCI World"></label>
+          <label class="fld">ISIN<input id="a-isin" type="text" maxlength="12" placeholder="12 caracteres" autocapitalize="characters"></label>
+          <label class="fld">Tipo<select id="a-tipo"><option value="rv">Renta variable</option><option value="rf">Renta fija</option><option value="mon">Liquidez</option></select></label>
+          <label class="fld">Comisión anual TER (%)<input id="a-ter" type="number" min="0" max="5" step="0.01" inputmode="decimal"></label>
+        </form>
+        <div class="actions"><button class="btn" id="actSave" type="button">Añadir</button><span class="status" id="actStatus" role="status"></span></div>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Historial</h2><button type="button" class="btn ghost sm" id="csvBtn">Exportar CSV</button></div>
+        <div id="opsBox"></div>
+      </section>
+    </section>
+
+    <!-- SIMULADOR -->
+    <section class="view" id="v-simulador" hidden aria-labelledby="h-sim">
+      <h1 id="h-sim">¿Y si aporto cada mes?</h1>
+      <p class="lead">La rentabilidad es una suposición, no una promesa. Por eso ves tres escenarios: habrá años malos.</p>
+      <form class="group pad form" id="simForm">
+        <label class="fld">Aportación inicial (€)<input id="s-ini" type="number" min="0" step="10" value="100" inputmode="decimal"></label>
+        <label class="fld">Al mes (€)<input id="s-men" type="number" min="0" step="5" value="50" inputmode="decimal"></label>
+        <label class="fld">Años<input id="s-anos" type="number" min="1" max="50" step="1" value="20" inputmode="numeric"></label>
+        <label class="fld">Rentabilidad media (%)<input id="s-rent" type="number" min="-5" max="15" step="0.5" value="5" inputmode="decimal"></label>
+        <label class="fld">Comisión anual (%)<input id="s-ter" type="number" min="0" max="3" step="0.05" value="0.2" inputmode="decimal"></label>
+        <div class="fld end"><button type="button" class="btn ghost sm" id="simFromCfg">Usar mis números</button></div>
       </form>
-      <h3 style="margin:18px 0 4px">Reparto objetivo (%)</h3>
-      <p class="note" style="margin-bottom:10px">Lo eliges tú y tiene que sumar 100. Suma ahora: <b id="repSum" class="num">0</b> %</p>
-      <form class="f" id="repForm">
-        <label class="fld">Renta variable<input id="r-rv" type="number" min="0" max="100" step="1"></label>
-        <label class="fld">Renta fija<input id="r-rf" type="number" min="0" max="100" step="1"></label>
-        <label class="fld">Monetario / liquidez<input id="r-mon" type="number" min="0" max="100" step="1"></label>
-      </form>
-      <div class="row" style="margin-top:14px"><button class="primary" id="cfgSave" type="button">Guardar mis números</button><span class="status" id="cfgStatus" role="status"></span></div>
-    </div>
-  </section>
 
-  <!-- CARTERA -->
-  <section class="view" id="v-cartera" hidden>
-    <div class="card">
-      <div class="phase"><h2>Mis fondos y ETF</h2><span class="note">Actualiza el precio una vez al mes</span></div>
-      <div id="posBox"></div>
-    </div>
-
-    <div class="card" id="opCard">
-      <div class="phase"><h2 id="opTitle">Apuntar una operación</h2><button type="button" class="ghost small" id="opCancel" hidden>Cancelar edición</button></div>
-      <form class="f" id="opForm">
-        <label class="fld">Fondo o ETF<select id="o-activo"></select></label>
-        <label class="fld">Tipo<select id="o-tipo"><option value="compra">Aportación (compra)</option><option value="venta">Venta</option></select></label>
-        <label class="fld">Fecha<input id="o-fecha" type="date"></label>
-        <label class="fld">Importe (€)<input id="o-importe" type="number" min="0" step="0.01" inputmode="decimal"></label>
-        <label class="fld">Precio por participación (€)<input id="o-precio" type="number" min="0" step="0.0001" inputmode="decimal"></label>
-        <label class="fld">Participaciones<input id="o-part" type="number" min="0" step="0.000001" inputmode="decimal"></label>
-        <label class="fld">Comisión (€)<input id="o-com" type="number" min="0" step="0.01" value="0"></label>
-        <label class="fld">Nota<input id="o-nota" type="text" maxlength="80" placeholder="Opcional"></label>
-      </form>
-      <div class="row" style="margin-top:14px"><button class="primary" id="opSave" type="button">Guardar operación</button><span class="status" id="opStatus" role="status"></span></div>
-      <p class="note" style="margin-top:8px">Las participaciones se calculan solas con el importe y el precio. Copia los datos exactos del justificante de tu plataforma.</p>
-    </div>
-
-    <div class="card">
-      <div class="phase"><h2 id="actTitle">Añadir un fondo o ETF</h2><button type="button" class="ghost small" id="actCancel" hidden>Cancelar edición</button></div>
-      <form class="f" id="actForm">
-        <label class="fld">Nombre<input id="a-nombre" type="text" maxlength="80" placeholder="Ej.: indexado MSCI World"></label>
-        <label class="fld">ISIN<input id="a-isin" type="text" maxlength="12" placeholder="12 caracteres"></label>
-        <label class="fld">Tipo<select id="a-tipo"><option value="rv">Renta variable</option><option value="rf">Renta fija</option><option value="mon">Monetario / liquidez</option></select></label>
-        <label class="fld">Comisión anual TER (%)<input id="a-ter" type="number" min="0" max="5" step="0.01"></label>
-      </form>
-      <div class="row" style="margin-top:14px"><button id="actSave" type="button">Añadir</button><span class="status" id="actStatus" role="status"></span></div>
-      <p class="note" style="margin-top:8px">El ISIN identifica el producto exacto: cópialo de la ficha del fondo.</p>
-    </div>
-
-    <div class="card">
-      <div class="phase"><h2>Historial de operaciones</h2><button type="button" class="ghost small" id="csvBtn">Exportar CSV</button></div>
-      <div id="opsBox"></div>
-    </div>
-  </section>
-
-  <!-- SIMULADOR -->
-  <section class="view" id="v-simulador" hidden>
-    <div class="card">
-      <h2>¿Qué pasa si aporto cada mes?</h2>
-      <p class="muted small" style="margin:4px 0 14px">La rentabilidad es una suposición, no una promesa. Por eso ves tres escenarios: habrá años malos.</p>
-      <form class="f" id="simForm">
-        <label class="fld">Aportación inicial (€)<input id="s-ini" type="number" min="0" step="10" value="100"></label>
-        <label class="fld">Aportación mensual (€)<input id="s-men" type="number" min="0" step="5" value="50"></label>
-        <label class="fld">Años<input id="s-anos" type="number" min="1" max="50" step="1" value="20"></label>
-        <label class="fld">Rentabilidad media supuesta (%)<input id="s-rent" type="number" min="-5" max="15" step="0.5" value="5"></label>
-        <label class="fld">Comisión anual (%)<input id="s-ter" type="number" min="0" max="3" step="0.05" value="0.2"></label>
-      </form>
-      <div class="row" style="margin-top:12px"><button type="button" class="ghost small" id="simFromCfg">Usar mis números</button></div>
-    </div>
-    <div class="grid kpis">
-      <div class="card kpi"><div class="label">Escenario medio</div><div class="v pos" id="s-final">—</div><div class="s" id="s-final-s"></div></div>
-      <div class="card kpi"><div class="label">Habrías aportado</div><div class="v" id="s-aport">—</div><div class="s">Tu dinero</div></div>
-      <div class="card kpi"><div class="label">Interés compuesto</div><div class="v" id="s-int">—</div><div class="s">Lo que pone el tiempo</div></div>
-      <div class="card kpi"><div class="label">Te cuestan las comisiones</div><div class="v neg" id="s-com">—</div><div class="s">Frente a comisión 0 %</div></div>
-    </div>
-    <div class="card">
-      <div class="phase"><h3>Crecimiento año a año</h3><span class="legend"><span><i class="dot" style="background:var(--accent)"></i>Medio</span><span><i class="dot line" style="border-color:var(--accent)"></i>Bueno / malo (±2,5 pts)</span><span><i class="dot" style="background:var(--amber)"></i>Aportado</span></span></div>
-      <div id="simChart"></div>
-      <div class="scen" id="scen"></div>
-      <p class="note">Prueba a subir la comisión de 0,2 % a 1,5 %: es la diferencia típica entre un indexado y un fondo de gestión activa de banco.</p>
-    </div>
-    <div class="card">
-      <h3 style="margin-bottom:8px">Empezar antes o empezar después</h3>
-      <div id="earlyBox"></div>
-    </div>
-  </section>
-
-  <!-- APRENDE -->
-  <section class="view" id="v-aprende" hidden>
-    <div class="card">
-      <div class="phase"><h2>Tarjetas de repaso</h2><span class="small muted" id="fcCount"></span></div>
-      <div class="flash" id="flash" tabindex="0" role="button" aria-label="Pulsa para ver la respuesta">
-        <p class="flash-q" id="fcQ"></p>
-        <p class="flash-a" id="fcA" hidden></p>
+      <div class="sim-result">
+        <p class="sim-cap">Escenario medio</p>
+        <p class="sim-big" id="s-final">—</p>
+        <p class="hint" id="s-final-s"></p>
+        <dl class="sim-split">
+          <div><dt>Tu dinero</dt><dd id="s-aport">—</dd></div>
+          <div><dt>Lo que pone el tiempo</dt><dd id="s-int">—</dd></div>
+          <div><dt>Se lo llevan las comisiones</dt><dd class="neg" id="s-com">—</dd></div>
+        </dl>
       </div>
-      <div class="row" style="margin-top:10px"><button type="button" id="fcShow">Ver respuesta</button><button type="button" class="ghost" id="fcNext">Siguiente</button></div>
-    </div>
-    <div class="gloss" id="gloss"></div>
-    <div class="card">
-      <h2 style="margin-bottom:10px">Errores típicos al empezar</h2>
-      <ul class="list">
-        <li>Invertir el dinero del colchón o el que necesitas para la carrera.</li>
-        <li>Vender cuando el mercado cae un 20–30 %. Las caídas así son normales a largo plazo.</li>
-        <li>Perseguir lo que está de moda: cripto, «señales», acciones que salen en redes.</li>
-        <li>Pagar comisiones altas sin saberlo.</li>
-        <li>No apuntar nada y no saber cuánto has aportado ni cuánto ganas.</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h2 style="margin-bottom:10px">Vídeos para empezar</h2>
-      <ul class="list small">
-        <li><a href="https://youtu.be/y43xWfp5Rk8" target="_blank" rel="noopener">Cómo invertir en fondos indexados (en 3 pasos)</a> · Sergi Torrens</li>
-        <li><a href="https://youtu.be/OBrAFCOYSN8" target="_blank" rel="noopener">Cómo rebalancear tu cartera paso a paso</a> · Riki Ruiz</li>
-        <li><a href="https://youtu.be/NReXUH7Obm8" target="_blank" rel="noopener">He creado una app para controlar mis inversiones</a> · Dani Domínguez Quant</li>
-        <li><a href="https://youtu.be/eggon-ZOY9U" target="_blank" rel="noopener">4 best portfolio trackers for 2026</a> · Bald Investor</li>
-      </ul>
-      <p class="note" style="margin-top:8px">Varios canales usan enlaces de afiliado a brokers: tenlo en cuenta al leer sus rankings.</p>
-    </div>
-  </section>
 
-  <!-- DATOS -->
-  <section class="view" id="v-datos" hidden>
-    <div class="card">
-      <h2>Conectar con Obsidian</h2>
-      <p class="muted small" style="margin:4px 0 14px">Elige la carpeta de tu bóveda y la app escribirá <code>80_Finanzas/Inversión/Cartera.md</code> con tu resumen y tus operaciones en formato Dataview. Solo escribe ese archivo.</p>
-      <div class="row">
-        <button type="button" class="primary" id="vaultPick">Elegir carpeta de la bóveda</button>
-        <button type="button" id="vaultSync" disabled>Sincronizar ahora</button>
-        <button type="button" class="ghost" id="mdDownload">Descargar Cartera.md</button>
-      </div>
-      <p class="status" id="vaultStatus" role="status" style="margin-top:8px"></p>
-      <label class="check"><input type="checkbox" id="autoSync"> Sincronizar sola cada vez que guardo algo</label>
-    </div>
-    <div class="card">
-      <h2>Copia de seguridad</h2>
-      <p class="muted small" style="margin:4px 0 14px">Tus datos viven en este navegador y en este dispositivo (el PC y el móvil van por separado: usa la copia para pasarlos). Si borras los datos del navegador, se pierden: descarga una copia de vez en cuando (la app te avisa cada 30 días).</p>
-      <div class="row">
-        <button type="button" class="primary" id="backupBtn">Descargar copia</button>
-        <label class="btn file-btn">Restaurar copia<input type="file" id="restoreInput" accept=".json,application/json" hidden></label>
-      </div>
-      <p class="status" id="backupStatus" role="status" style="margin-top:8px"></p>
-      <p class="note" id="lastBackup"></p>
-    </div>
-    <div class="card">
-      <h2>Instalar como app</h2>
-      <p class="muted small" style="margin:4px 0 12px">En Edge o Chrome: botón <b>Instalar</b> o menú ⋯ → Aplicaciones → Instalar. Queda en el menú Inicio y funciona sin internet.</p>
-      <button type="button" id="installBtn" hidden>Instalar Fuego lento</button>
-      <p class="note" id="installNote"></p>
-    </div>
-    <div class="card danger-zone">
-      <h2>Empezar de cero</h2>
-      <p class="muted small" style="margin:4px 0 12px">Borra todos los datos de la app en este navegador. Descarga antes una copia.</p>
-      <button type="button" class="danger" id="wipeBtn">Borrar todos mis datos</button>
-    </div>
-  </section>
+      <section class="block">
+        <div class="block-head"><h2>Año a año</h2><span class="legend"><span><i class="sw" style="background:var(--enamel)"></i>Medio</span><span><i class="sw dash"></i>Bueno y malo</span><span><i class="sw" style="background:var(--ember)"></i>Aportado</span></span></div>
+        <div class="group pad"><div id="simChart"></div><div class="scen" id="scen"></div></div>
+        <p class="hint">Sube la comisión de 0,2 % a 1,5 %: es la diferencia típica entre un indexado y un fondo de gestión activa de banco.</p>
+      </section>
 
-  <footer class="foot note">Fuego lento · v<span id="ver"></span> · Educación financiera, no asesoramiento. Sin servidores, sin claves API, sin coste.</footer>
+      <section class="block">
+        <h2>Empezar antes o después</h2>
+        <div class="group pad" id="earlyBox"></div>
+      </section>
+    </section>
+
+    <!-- APRENDE -->
+    <section class="view" id="v-aprende" hidden aria-labelledby="h-aprende">
+      <h1 id="h-aprende">Aprende</h1>
+      <section class="block">
+        <div class="block-head"><h2>Tarjetas de repaso</h2><span class="hint tnum" id="fcCount"></span></div>
+        <div class="flash" id="flash" tabindex="0" role="button" aria-label="Pulsa para ver la respuesta">
+          <p class="flash-q" id="fcQ"></p>
+          <p class="flash-a" id="fcA" hidden></p>
+        </div>
+        <div class="actions"><button type="button" class="btn" id="fcShow">Ver respuesta</button><button type="button" class="btn ghost" id="fcNext">Siguiente</button></div>
+      </section>
+      <section class="block">
+        <h2>Glosario</h2>
+        <div class="group gloss" id="gloss"></div>
+      </section>
+      <section class="block">
+        <h2>Errores típicos al empezar</h2>
+        <ul class="group pad list">
+          <li>Invertir el dinero del colchón o el que necesitas para la carrera.</li>
+          <li>Vender cuando el mercado cae un 20–30 %. A largo plazo, esas caídas son normales.</li>
+          <li>Perseguir lo que está de moda: cripto, «señales», acciones que salen en redes.</li>
+          <li>Pagar comisiones altas sin saberlo.</li>
+          <li>No apuntar nada y no saber cuánto has aportado ni cuánto ganas.</li>
+        </ul>
+      </section>
+      <section class="block">
+        <h2>Vídeos para empezar</h2>
+        <div class="group">
+          <a class="link-row" href="https://youtu.be/y43xWfp5Rk8" target="_blank" rel="noopener"><span>Cómo invertir en fondos indexados (en 3 pasos)<small>Sergi Torrens</small></span><b aria-hidden="true">›</b></a>
+          <a class="link-row" href="https://youtu.be/OBrAFCOYSN8" target="_blank" rel="noopener"><span>Cómo rebalancear tu cartera paso a paso<small>Riki Ruiz</small></span><b aria-hidden="true">›</b></a>
+          <a class="link-row" href="https://youtu.be/NReXUH7Obm8" target="_blank" rel="noopener"><span>He creado una app para controlar mis inversiones<small>Dani Domínguez Quant</small></span><b aria-hidden="true">›</b></a>
+          <a class="link-row" href="https://youtu.be/eggon-ZOY9U" target="_blank" rel="noopener"><span>4 best portfolio trackers for 2026<small>Bald Investor</small></span><b aria-hidden="true">›</b></a>
+        </div>
+        <p class="hint">Varios canales usan enlaces de afiliado a brokers: tenlo en cuenta al leer sus rankings.</p>
+      </section>
+    </section>
+
+    <!-- DATOS -->
+    <section class="view" id="v-datos" hidden aria-labelledby="h-datos">
+      <h1 id="h-datos">Tus datos</h1>
+      <p class="lead">Todo se guarda en este dispositivo: sin cuentas, sin internet, sin coste. El PC y el móvil van por separado.</p>
+
+      <section class="block">
+        <h2>Copia de seguridad</h2>
+        <div class="group pad">
+          <p class="small">Si borras los datos del navegador, se pierden. Descarga una copia cada mes y úsala para pasar tus datos de un dispositivo a otro.</p>
+          <div class="actions">
+            <button type="button" class="btn primary" id="backupBtn">Descargar copia</button>
+            <label class="btn file-btn">Restaurar copia<input type="file" id="restoreInput" accept=".json,application/json" hidden></label>
+          </div>
+          <p class="status" id="backupStatus" role="status"></p>
+          <p class="hint" id="lastBackup"></p>
+        </div>
+      </section>
+
+      <section class="block">
+        <h2>Obsidian</h2>
+        <div class="group pad">
+          <p class="small">Elige la carpeta de tu bóveda y la app escribirá <code>80_Finanzas/Inversión/Cartera.md</code> en formato Dataview. Solo toca ese archivo.</p>
+          <div class="actions">
+            <button type="button" class="btn primary" id="vaultPick">Elegir la bóveda</button>
+            <button type="button" class="btn" id="vaultSync" disabled>Sincronizar</button>
+            <button type="button" class="btn ghost" id="mdDownload">Descargar Cartera.md</button>
+          </div>
+          <p class="status" id="vaultStatus" role="status"></p>
+          <label class="check"><input type="checkbox" id="autoSync"> Sincronizar sola cada vez que guardo algo</label>
+        </div>
+      </section>
+
+      <section class="block">
+        <h2>Instalar</h2>
+        <div class="group pad">
+          <p class="small">Android: menú ⋮ → Instalar aplicación. iPhone (Safari): Compartir → Añadir a pantalla de inicio. PC: botón Instalar de Edge o Chrome.</p>
+          <div class="actions"><button type="button" class="btn" id="installBtn" hidden>Instalar Fuego lento</button></div>
+          <p class="hint" id="installNote"></p>
+        </div>
+      </section>
+
+      <section class="block">
+        <h2>Empezar de cero</h2>
+        <div class="group pad">
+          <p class="small">Borra todos los datos de la app en este dispositivo. Descarga antes una copia.</p>
+          <div class="actions"><button type="button" class="btn danger" id="wipeBtn">Borrar todos mis datos</button></div>
+        </div>
+      </section>
+
+      <p class="foot">Fuego lento <span id="ver"></span>. Sin servidores, sin claves API, sin coste.</p>
+    </section>
+  </main>
 </div>
 <script src="app.js"></script>
 </body>

@@ -2,7 +2,7 @@
    Datos: localStorage de este navegador. Copia de seguridad: JSON. Obsidian: File System Access API. */
 (() => {
 "use strict";
-const VERSION = "2.0.3";
+const VERSION = "3.0.1";
 const KEY = "fuegolento:v1";
 
 // ---------- Utilidades ----------
@@ -20,7 +20,7 @@ const ymOf = d => d.getFullYear() + "-" + pad(d.getMonth() + 1);
 const fmtDate = s => String(s).split("-").reverse().join("/");
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const TIPOS = {rv: "Renta variable", rf: "Renta fija", mon: "Monetario / liquidez"};
-const COL = {rv: "var(--accent)", rf: "var(--amber)", mon: "var(--muted)"};
+const COL = {rv: "var(--enamel)", rf: "var(--ember)", mon: "var(--ash)"};
 const MESES = ["E","F","M","A","M","J","J","A","S","O","N","D"];
 
 function toast(msg) {
@@ -76,7 +76,7 @@ function renderSteps() {
   for (const ph of PHASES) {
     const card = document.createElement("div"); card.className = "card";
     const done = ph.steps.filter(s => S.pasos[s[0]]).length;
-    card.innerHTML = `<div class="phase"><h2>${esc(ph.t)}</h2><span class="chip ${done === ph.steps.length ? "ok" : ""}">${done}/${ph.steps.length} · ${esc(ph.d)}</span></div>`;
+    card.innerHTML = `<div class="phase"><h2>${esc(ph.t)}</h2><span class="chip ${done === ph.steps.length ? "ok" : ""}">${done} de ${ph.steps.length}</span></div>`;
     const ul = document.createElement("ul"); ul.className = "steps";
     for (const [id, t] of ph.steps) {
       const li = document.createElement("li"); if (S.pasos[id]) li.className = "done";
@@ -120,7 +120,7 @@ function renderQuiz() {
 }
 function showPerfil(p) {
   const pr = PERFILES[p]; if (!pr) { $("quizRes").textContent = ""; return; }
-  $("quizRes").innerHTML = `<div class="card next" style="display:block"><div class="label">Tu perfil orientativo</div><h3 style="margin:4px 0 6px">${esc(pr[0])}</h3><p class="small">${esc(pr[1])}</p><p class="note" style="margin-top:8px">Es una orientación para que pienses, no una recomendación. El reparto lo decides tú en «Mis números».</p></div>`;
+  $("quizRes").innerHTML = `<div class="card"><div class="label">Tu perfil orientativo</div><h3 style="margin:4px 0 6px">${esc(pr[0])}</h3><p class="small">${esc(pr[1])}</p><p class="note" style="margin-top:8px">Es una orientación para que pienses, no una recomendación. El reparto lo decides tú en «Mis números».</p></div>`;
 }
 $("quizBtn").addEventListener("click", () => {
   const ans = [], idx = [];
@@ -226,7 +226,7 @@ function renderInicio() {
   const nPos = T.ps.filter(p => p.part > 0).length;
   $("welcome").hidden = S.ops.length > 0 || Object.values(S.pasos).filter(Boolean).length > 3;
   $("k-valor").textContent = eur(T.valor);
-  $("k-valor-s").textContent = nPos ? `${nPos} fondo(s) · comisiones ≈ ${eur(T.terAnual)}/año` : "Sin inversiones todavía";
+  $("k-valor-s").textContent = nPos ? `${nPos === 1 ? "1 fondo" : nPos + " fondos"}, comisiones ≈ ${eur(T.terAnual)} al año` : "Sin inversiones todavía";
   $("k-aport").textContent = eur(T.aport);
   const g = $("k-gan"); g.textContent = signed(T.gan, eur); g.className = "v " + (T.gan > 0 ? "pos" : T.gan < 0 ? "neg" : "");
   $("k-gan-s").textContent = T.coste > 0 ? signed(T.gan / T.coste * 100, pct) + " sobre lo invertido" : "—";
@@ -247,14 +247,20 @@ function renderInicio() {
   } else $("reminder").hidden = true;
 
   // meses
-  const ms = buyMonths(); const box = $("months"); box.textContent = "";
-  for (let i = 11; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const sp = document.createElement("span"); sp.textContent = MESES[d.getMonth()];
-    sp.title = d.toLocaleDateString("es-ES", {month: "long", year: "numeric"}) + (ms.has(ymOf(d)) ? ": aportaste" : ": sin aportación");
-    if (ms.has(ymOf(d))) sp.classList.add("on"); if (i === 0) sp.classList.add("now");
-    box.append(sp);
+  // la olla: 12 brasas en círculo, una por mes (empieza arriba y gira en el sentido del reloj; la última es este mes)
+  const ms = buyMonths(); let svg = "", lit = 0;
+  const pt = (ang, rad) => [100 + rad * Math.cos(ang * Math.PI / 180), 100 + rad * Math.sin(ang * Math.PI / 180)];
+  for (let k = 0; k < 12; k++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - 11 + k, 1);
+    const on = ms.has(ymOf(d)); if (on) lit++;
+    const a0 = -90 + k * 30 + 4, a1 = a0 + 22;
+    const [x0, y0] = pt(a0, 88), [x1, y1] = pt(a1, 88), [lx, ly] = pt((a0 + a1) / 2, 104);
+    const title = d.toLocaleDateString("es-ES", {month: "long", year: "numeric"}) + (on ? ": aportaste" : ": sin aportación");
+    svg += `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A88 88 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke-width="11" stroke-linecap="round" class="${on ? "ember-arc on" : "ember-arc"}${k === 11 ? " now" : ""}"><title>${esc(title)}</title></path>`;
+    svg += `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" class="ember-lbl">${MESES[d.getMonth()]}</text>`;
   }
+  $("months").innerHTML = `<svg viewBox="-14 -14 228 228" aria-hidden="true">${svg}</svg>`;
+  $("months").setAttribute("aria-label", `Has aportado ${lit} de los últimos 12 meses`);
   const r = racha(); $("rachaTxt").textContent = r + (r === 1 ? " mes" : " meses");
 
   const co = num(S.cfg.colchon_objetivo), ca = num(S.cfg.colchon_actual);
@@ -270,7 +276,7 @@ function renderInicio() {
 function renderEvo() {
   const pts = Object.entries(S.hist).sort((a, b) => a[0].localeCompare(b[0])).map(([k, h]) => ({x: k, v: num(h.valor), a: num(h.aportado)}));
   if (pts.length < 2) { $("evoChart").innerHTML = `<div class="empty">La gráfica aparece cuando tengas dos meses registrados. Cada vez que apuntas algo o actualizas precios se guarda la foto del mes.</div>`; return; }
-  $("evoChart").innerHTML = lineChart(pts.map(p => p.x.slice(2).replace("-", "/")), [{vals: pts.map(p => p.a), col: "var(--amber)"}, {vals: pts.map(p => p.v), col: "var(--accent)", fill: true}]);
+  $("evoChart").innerHTML = lineChart(pts.map(p => p.x.slice(2).replace("-", "/")), [{vals: pts.map(p => p.a), col: "var(--ember)"}, {vals: pts.map(p => p.v), col: "var(--enamel)", fill: true}]);
 }
 function renderReparto(T) {
   const rep = S.cfg.reparto, tot = T.valor;
@@ -480,10 +486,10 @@ function renderSim() {
   $("s-int").textContent = signed(L.v - L.ap, v => eur(v, 0));
   $("s-com").textContent = "−" + eur(Math.max(0, L.v0 - L.v), 0);
   $("simChart").innerHTML = lineChart(mid.map((_, i) => "año " + i), [
-    {vals: mid.map(y => y.ap), col: "var(--amber)"},
-    {vals: good.map(y => y.v), col: "var(--accent)", dash: true},
-    {vals: bad.map(y => y.v), col: "var(--accent)", dash: true},
-    {vals: mid.map(y => y.v), col: "var(--accent)", fill: true}]);
+    {vals: mid.map(y => y.ap), col: "var(--ember)"},
+    {vals: good.map(y => y.v), col: "var(--enamel)", dash: true},
+    {vals: bad.map(y => y.v), col: "var(--enamel)", dash: true},
+    {vals: mid.map(y => y.v), col: "var(--enamel)", fill: true}]);
   $("scen").innerHTML = [["Si va mal", rent - 2.5, bad], ["Medio", rent, mid], ["Si va bien", rent + 2.5, good]]
     .map(([t, r, ys]) => `<div><div class="label">${t} · ${pct(r)}</div><div class="num" style="font-size:1.1rem;margin-top:2px">${eur(ys[ys.length - 1].v, 0)}</div></div>`).join("");
   const late = simulate(ini, men, Math.max(0, anos - 5), rent, ter); const lv = late[late.length - 1].v;

@@ -1,6 +1,6 @@
 /* Service worker de Fuego lento.
    Cada vez que cambies un archivo de la app, SUBE LA VERSIÓN: así se borra la caché vieja. */
-const VERSION = "2.0.3";
+const VERSION = "3.0.1";
 const CACHE = "fuego-lento-" + VERSION;
 const FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest",
   "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png"];
