@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mi panel</title>
+<meta name="claude:search" content="Panel personal de cristal esmerilado para ordenador y móvil: lanzador de apps, tareas con fechas, hábitos con rachas, temporizador de foco tipo pomodoro y notas. Fondo de colores difuminados tras paneles translúcidos, barra lateral en escritorio y barra inferior en el móvil. Incluye una lista de apps recomendadas. Parecido a una página de inicio o dashboard personal.">
 <meta name="description" content="Tu panel personal: apps, tareas, hábitos, foco, notas y tu cartera de Fuego lento. Sin cuentas y sin internet.">
 <meta name="theme-color" content="#1A0F13">
 <link rel="manifest" href="manifest.webmanifest">
@@ -55,6 +56,7 @@
       <div class="avatar" id="avatar" aria-hidden="true">?</div>
       <div><b id="userName">Tú</b><small id="userSub">Todo guardado en este dispositivo</small></div>
     </div>
+    <button class="btn light install claude-only" type="button" data-install hidden><svg><use href="#i-pc"/></svg><span>Instalar en el ordenador</span></button>
   </aside>
 
   <main id="main" tabindex="-1">
@@ -205,11 +207,13 @@
             <option value="menta">Menta</option>
           </select>
         </label>
-        <label class="check"><input type="checkbox" id="setWeather"> Mostrar el tiempo (usa tu ubicación y Open-Meteo, sin cuenta)</label>
+        <label class="check web-only"><input type="checkbox" id="setWeather"> Mostrar el tiempo (usa tu ubicación y Open-Meteo, sin cuenta)</label>
       </div>
       <div class="glass card form">
         <h3>Tus datos</h3>
-        <p class="muted">Todo se guarda solo en este navegador. Para pasarlo del ordenador al móvil, descarga una copia y ábrela en el otro.</p>
+        <p class="muted web-only">Todo se guarda solo en este navegador. Para pasarlo del ordenador al móvil, descarga una copia y ábrela en el otro.</p>
+        <p class="muted claude-only">Tu panel se guarda en tu cuenta de Claude, en un espacio privado que solo ves tú, y se sincroniza solo entre tu ordenador y tu móvil.</p>
+        <p class="sync"><span class="dot"></span><span id="syncState">Todo guardado en este dispositivo</span></p>
         <div class="row gap wrap">
           <button class="btn light" type="button" id="exportBtn">Descargar copia</button>
           <label class="btn ghost file">Restaurar copia<input type="file" id="importFile" accept="application/json,.json" hidden></label>
@@ -219,7 +223,13 @@
       </div>
       <div class="glass card form">
         <h3>Tenerlo siempre a mano</h3>
-        <ul class="tips">
+        <ul class="tips claude-only">
+          <li><b>Ordenador:</b> en la app de escritorio de Claude, pulsa <i>Instalar en el ordenador</i> y tendrás Mi panel en su propia ventana, con su icono.</li>
+          <li><b>Móvil:</b> abre la app de Claude y busca «Mi panel» en tus artifacts. Verás lo mismo que en el ordenador.</li>
+          <li><b>Atajo:</b> <kbd>Ctrl K</kbd> (o <kbd>⌘ K</kbd>) abre el buscador para lanzar cualquier app.</li>
+        </ul>
+        <button class="btn light claude-only" type="button" data-install hidden><svg><use href="#i-pc"/></svg><span>Instalar en el ordenador</span></button>
+        <ul class="tips web-only">
           <li><b>Ordenador:</b> en Chrome o Edge, menú ⋮ → <i>Instalar Mi panel</i>. Luego ponlo como página de inicio (Ajustes → Al iniciar → abrir esta página).</li>
           <li><b>iPhone:</b> en Safari, botón Compartir → <i>Añadir a pantalla de inicio</i>.</li>
           <li><b>Android:</b> en Chrome, menú ⋮ → <i>Añadir a pantalla de inicio</i> o <i>Instalar app</i>.</li>
@@ -260,6 +270,16 @@
       <span class="grow"></span>
       <button class="btn ghost" type="button" value="cancel" id="aCancel">Cancelar</button>
       <button class="btn light" type="submit">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="askDlg" class="glass-dlg">
+  <form method="dialog" class="form ask">
+    <p id="askMsg"></p>
+    <div class="row gap end">
+      <button class="btn ghost" value="no">Cancelar</button>
+      <button class="btn light" value="ok" id="askOk">Sí</button>
     </div>
   </form>
 </dialog>

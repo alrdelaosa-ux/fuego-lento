@@ -2,7 +2,7 @@
    Datos en localStorage de este navegador. Lee (sin tocar) los datos de Fuego lento si está en el mismo sitio. */
 (() => {
 "use strict";
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const KEY = "panel:v1";
 const FL_KEY = "fuegolento:v1";
 
@@ -22,6 +22,15 @@ const icon = (id, cls = "") => `<svg class="${cls}"><use href="#${id}"/></svg>`;
 const fmtShort = s => { const d = new Date(s + "T12:00:00"); return d.toLocaleDateString("es-ES", {day: "numeric", month: "short"}); };
 const mondayOf = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 
+const IN_CLAUDE = !!(window.claude && typeof window.claude.use === "function");
+const FL_URL = IN_CLAUDE ? "https://alrdelaosa-ux.github.io/fuego-lento/" : "../";
+// Confirmación dentro de la página (Claude no permite confirm()).
+function ask(msg, ok = "Sí") {
+  return new Promise(res => {
+    const d = $("askDlg"); $("askMsg").textContent = msg; $("askOk").textContent = ok; d.returnValue = "";
+    d.addEventListener("close", () => res(d.returnValue === "ok"), {once: true}); d.showModal();
+  });
+}
 function toast(msg) {
   document.querySelectorAll(".toast").forEach(t => t.remove());
   const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg;
@@ -41,7 +50,7 @@ const isWeb = u => /^https?:/i.test(u);
 const COLORS = ["#FF7A6B", "#F2A93B", "#E3992B", "#34D399", "#38BDF8", "#6366F1", "#A78BFA", "#EC4899", "#F43F5E", "#94A3B8"];
 
 const DEFAULT_APPS = [
-  {name: "Fuego lento", url: "../", emoji: "🔥", color: "#E3992B", cat: "Mis apps", dev: "ambos"},
+  {name: "Fuego lento", url: FL_URL, emoji: "🔥", color: "#E3992B", cat: "Mis apps", dev: "ambos"},
   {name: "Claude", url: "https://claude.ai", emoji: "✳️", color: "#D97757", cat: "Trabajo", dev: "ambos"},
   {name: "Gmail", url: "https://mail.google.com", emoji: "✉️", color: "#F43F5E", cat: "Trabajo", dev: "ambos"},
   {name: "Calendario", url: "https://calendar.google.com", emoji: "📅", color: "#38BDF8", cat: "Trabajo", dev: "ambos"},
@@ -111,14 +120,89 @@ const EMPTY = () => ({
   timer: {mode: "foco", running: false, end: 0, left: 25 * 60},
 });
 let S = load();
+
 function load() {
   try { const raw = localStorage.getItem(KEY); if (raw) { const d = JSON.parse(raw); return {...EMPTY(), ...d, timer: {...EMPTY().timer, ...(d.timer || {})}}; } } catch (e) { /* sin almacenamiento */ }
   return EMPTY();
 }
 function save(render = true) {
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
-  catch (e) { toast("No se ha podido guardar. Descarga una copia en Ajustes."); }
+  catch (e) { if (!cloud) toast("No se ha podido guardar. Descarga una copia en Ajustes."); }
+  queueCloud();
   if (render) renderAll();
+}
+
+// ---------- Sincronización con tu cuenta de Claude (ordenador ⇄ móvil) ----------
+// Un documento privado por sección en data/users/<tu id>/: nadie más lo ve, ni siquiera el dueño del panel.
+const SECS = {
+  prefs: [() => ({nombre: S.nombre, accent: S.accent}), d => { S.nombre = String(d.nombre || ""); S.accent = String(d.accent || "coral"); }],
+  apps: [() => ({list: S.apps}), d => { if (Array.isArray(d.list)) S.apps = d.list; }],
+  tasks: [() => ({list: S.tasks}), d => { if (Array.isArray(d.list)) S.tasks = d.list; }],
+  habits: [() => ({list: S.habits}), d => { if (Array.isArray(d.list)) S.habits = d.list; }],
+  notes: [() => ({list: S.notes}), d => { if (Array.isArray(d.list)) S.notes = d.list; }],
+  focus: [() => ({days: S.focus, cfg: S.focusCfg}), d => { S.focus = d.days || {}; if (d.cfg) S.focusCfg = d.cfg; }],
+};
+let cloud = null, cloudReady = false, cloudTimer = null;
+const known = {}; // sección -> JSON que hay en la nube (o el último que escribimos)
+const dirty = new Set(), writing = {}, lastLocal = {}; // lastLocal: cómo estaba cada sección la última vez que miramos
+const markLocal = () => { for (const k in SECS) lastLocal[k] = secJSON(k); };
+const secJSON = k => JSON.stringify(SECS[k][0]());
+const saveKnown = () => { try { localStorage.setItem(KEY + ":sync", JSON.stringify(known)); } catch (e) { /* sin almacenamiento */ } };
+function queueCloud() {
+  if (!cloud) return;
+  for (const k in SECS) { const js = secJSON(k); if (js !== lastLocal[k]) { lastLocal[k] = js; if (js !== known[k]) dirty.add(k); } }
+  if (!cloudReady) return; // nunca escribir antes de que la nube haya respondido
+  clearTimeout(cloudTimer); cloudTimer = setTimeout(flushCloud, 700);
+}
+async function flushCloud() {
+  for (const k of [...dirty]) {
+    if (writing[k]) continue;
+    const js = secJSON(k); dirty.delete(k);
+    if (js === known[k]) continue;
+    writing[k] = true;
+    try { await cloud.doc(k).set(JSON.parse(js)); known[k] = js; saveKnown(); setSync("ok"); }
+    catch (e) { dirty.add(k); setSync(e && e.code === "quota_exceeded" ? "full" : "err"); }
+    writing[k] = false;
+  }
+  if (dirty.size) { clearTimeout(cloudTimer); cloudTimer = setTimeout(flushCloud, 3000); }
+}
+function setSync(st) {
+  const t = {ok: "Sincronizado con tu cuenta", wait: "Conectando con tu cuenta…", err: "Sin conexión: se guarda aquí y se subirá luego", full: "Tu espacio está lleno: borra notas antiguas", local: "Todo guardado en este dispositivo"}[st];
+  $("userSub").textContent = t; $("syncState").textContent = t;
+}
+async function initCloud() {
+  if (!IN_CLAUDE) return;
+  try {
+    const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    const id = db && user ? await user.id() : null;
+    if (!id) { setSync("local"); return; }
+    cloud = db.collection("data/users/" + id); markLocal();
+    // Solo se suben al conectar los cambios hechos aquí desde la última sincronización;
+    // en la primera vez, lo que no sea de serie (para no perder lo que ya tenías).
+    let prev = null; try { prev = JSON.parse(localStorage.getItem(KEY + ":sync") || "null"); } catch (e) { /* nada */ }
+    if (prev && Object.keys(prev).length) { for (const k in SECS) if (prev[k] !== undefined && secJSON(k) !== prev[k]) dirty.add(k); }
+    else {
+    const fresh = EMPTY(), keep = S; S = {...fresh, apps: keep.apps.length === fresh.apps.length && keep.apps.every((a, i) => a.name === fresh.apps[i].name && a.url === fresh.apps[i].url) ? keep.apps : fresh.apps, notes: keep.notes.length === 1 && keep.notes[0].text === fresh.notes[0].text ? keep.notes : fresh.notes};
+    const base = {}; for (const k in SECS) base[k] = secJSON(k); S = keep;
+    for (const k in SECS) if (secJSON(k) !== base[k]) dirty.add(k);
+    }
+    setSync("wait");
+    const slow = setTimeout(() => { if (!cloudReady) setSync("err"); }, 10000);
+    cloud.onSnapshot(snap => {
+      let changed = false;
+      for (const d of snap.docs) {
+        const k = d.id; if (!SECS[k] || !d.exists) continue;
+        const js = JSON.stringify(d.data());
+        if (js === known[k]) continue;
+        known[k] = js;
+        if (writing[k] || (dirty.has(k) && !cloudReady)) continue; // lo nuestro manda hasta subirlo
+        SECS[k][1](JSON.parse(js)); dirty.delete(k); lastLocal[k] = secJSON(k); changed = true;
+      }
+      saveKnown();
+      if (changed) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* sin almacenamiento */ } renderAll(); }
+      if (!snap.metadata.fromCache && !cloudReady) { cloudReady = true; clearTimeout(slow); setSync("ok"); queueCloud(); }
+    }, () => { clearTimeout(slow); cloud = null; setSync("err"); });
+  } catch (e) { setSync("local"); }
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
@@ -152,11 +236,11 @@ function go(id, push = true) {
   const tabOf = TABS.includes(id) ? id : "mas";
   document.querySelectorAll("#sideNav button[data-go]").forEach(b => b.dataset.go === id ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   document.querySelectorAll("#tabbar button").forEach(b => b.dataset.go === tabOf ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
-  if (push && location.hash !== "#" + id) history.pushState(null, "", "#" + id);
+  if (push && location.hash !== "#" + id) location.hash = id;
   if (id !== "apps") setEditing(false);
   window.scrollTo({top: 0});
 }
-window.addEventListener("popstate", () => go(location.hash.slice(1) || "inicio", false));
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1) || "inicio"; if (h !== view) go(h, false); });
 
 function buildNav() {
   let html = "", g = "";
@@ -238,9 +322,9 @@ function renderInicio() {
   const best = S.habits.reduce((m, h) => Math.max(m, habitStreak(h)), 0);
   const delta = (cls, txt, ic) => `<span class="delta ${cls}">${ic ? icon(ic) : ""}${esc(txt)}</span>`;
   const cards = [
-    fl && fl.ops ? {t: "Cartera · Fuego lento", v: eur(fl.valor), href: "../", i: "i-flame", g: ["#F2A93B", "#B45309"],
+    fl && fl.ops ? {t: "Cartera · Fuego lento", v: eur(fl.valor), href: FL_URL, i: "i-flame", g: ["#F2A93B", "#B45309"],
       d: fl.coste > 0 ? delta(fl.gan >= 0 ? "up" : "down", (fl.gan >= 0 ? "+" : "−") + Math.abs(fl.gan / fl.coste * 100).toFixed(1).replace(".", ",") + " %", fl.gan >= 0 ? "i-up" : "i-down") : delta("neutral", "Sin precio actual")}
-      : {t: "Cartera · Fuego lento", v: "—", href: "../", i: "i-flame", g: ["#F2A93B", "#B45309"], d: delta("neutral", "Apunta tu primera aportación")},
+      : {t: "Cartera · Fuego lento", v: "—", href: FL_URL, i: "i-flame", g: ["#F2A93B", "#B45309"], d: delta("neutral", IN_CLAUDE ? "Ábrela para ver tu cartera" : "Apunta tu primera aportación")},
     {t: "Tareas pendientes", v: String(pend), go: "tareas", i: "i-check", g: ["#FF7A6B", "#9F1239"], d: delta(doneWeek ? "up" : "neutral", doneWeek + " hechas esta semana", doneWeek ? "i-up" : "")},
     {t: "Foco hoy", v: fHoy + " min", go: "foco", i: "i-timer", g: ["#A78BFA", "#4C1D95"],
       d: fAyer ? delta(fHoy >= fAyer ? "up" : "down", (fHoy >= fAyer ? "+" : "−") + Math.abs(Math.round((fHoy - fAyer) / fAyer * 100)) + " % vs ayer", fHoy >= fAyer ? "i-up" : "i-down") : delta("neutral", fHoy ? "¡Buen comienzo!" : "Una sesión de 25 min")},
@@ -248,7 +332,7 @@ function renderInicio() {
       d: best ? delta("up", "Racha de " + best + (best === 1 ? " día" : " días"), "i-up") : delta("neutral", S.habits.length ? "Marca el de hoy" : "Crea tu primer hábito")},
   ];
   $("stats").innerHTML = cards.map(c => {
-    const attr = c.href ? `href="${c.href}"` : `href="#${c.go}" data-go="${c.go}"`;
+    const attr = c.href ? `href="${c.href}"${isWeb(c.href) ? ' target="_blank" rel="noopener"' : ""}` : `href="#${c.go}" data-go="${c.go}"`;
     return `<a class="glass stat" ${attr}><div class="top"><div><p>${esc(c.t)}</p><h2>${esc(c.v)}</h2></div><span class="ic" style="--g1:${c.g[0]};--g2:${c.g[1]}">${icon(c.i)}</span></div>${c.d}</a>`;
   }).join("");
 
@@ -395,7 +479,7 @@ $("habitTable").addEventListener("click", e => {
   const b = e.target.closest("[data-h]");
   if (b) { const h = S.habits.find(x => x.id === b.dataset.h); if (h.days[b.dataset.d]) delete h.days[b.dataset.d]; else h.days[b.dataset.d] = true; save(); return; }
   const del = e.target.closest("[data-hdel]");
-  if (del) { const h = S.habits.find(x => x.id === del.dataset.hdel); if (confirm(`¿Borrar «${h.name}» y su historial?`)) { S.habits = S.habits.filter(x => x !== h); save(); } }
+  if (del) { const h = S.habits.find(x => x.id === del.dataset.hdel); ask(`¿Borrar «${h.name}» y su historial?`, "Borrar").then(y => { if (y) { S.habits = S.habits.filter(x => x !== h); save(); } }); }
 });
 
 // ---------- Foco (pomodoro) ----------
@@ -452,9 +536,9 @@ $("focusReset").addEventListener("click", () => {
   if (S.timer.mode === "foco") creditFocus(modeLen("foco") - timeLeft());
   clearInterval(tick); S.timer = {...S.timer, running: false, end: 0, left: modeLen(S.timer.mode)}; save(); setTitle(); renderTimer();
 });
-$("focusMode").addEventListener("click", e => {
+$("focusMode").addEventListener("click", async e => {
   const b = e.target.closest(".chip"); if (!b || b.dataset.m === S.timer.mode) return;
-  if (S.timer.running && !confirm("¿Cambiar de modo? Se reinicia el temporizador.")) return;
+  if (S.timer.running && !(await ask("¿Cambiar de modo? Se reinicia el temporizador.", "Cambiar"))) return;
   if (S.timer.mode === "foco") creditFocus(modeLen("foco") - timeLeft());
   clearInterval(tick); S.timer = {mode: b.dataset.m, running: false, end: 0, left: modeLen(b.dataset.m)}; save(); setTitle(); renderTimer();
 });
@@ -482,10 +566,10 @@ $("notes").addEventListener("input", e => {
   const n = S.notes.find(x => x.id === card.dataset.n); n.text = e.target.value; n.updated = new Date().toISOString();
   clearTimeout(noteTimer); noteTimer = setTimeout(() => save(false), 400);
 });
-$("notes").addEventListener("click", e => {
+$("notes").addEventListener("click", async e => {
   const b = e.target.closest("[data-ndel]"); if (!b) return;
   const n = S.notes.find(x => x.id === b.dataset.ndel);
-  if (n.text.trim() && !confirm("¿Borrar esta nota?")) return;
+  if (n.text.trim() && !(await ask("¿Borrar esta nota?", "Borrar"))) return;
   S.notes = S.notes.filter(x => x !== n); save(false); renderNotes();
 });
 
@@ -549,7 +633,9 @@ document.addEventListener("keydown", e => {
 });
 function openUrl(u) {
   const url = safeUrl(u); if (!url) return;
-  if (isWeb(url)) window.open(url, "_blank", "noopener"); else location.href = url;
+  const a = document.createElement("a"); a.href = url;
+  if (isWeb(url)) { a.target = "_blank"; a.rel = "noopener"; }
+  document.body.append(a); a.click(); a.remove();
 }
 
 // ---------- Tiempo (opcional, Open-Meteo) ----------
@@ -579,9 +665,16 @@ $("setWeather").addEventListener("change", e => {
 // ---------- Ajustes y datos ----------
 $("setName").addEventListener("input", e => { S.nombre = e.target.value.trim().slice(0, 30); save(false); renderChrome(); renderInicio(); });
 $("setAccent").addEventListener("change", e => { S.accent = e.target.value; save(false); renderChrome(); });
-$("exportBtn").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify({...S, exportado: new Date().toISOString(), app: "mi-panel " + VERSION}, null, 2)], {type: "application/json"});
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `mi-panel-${today()}.json`; a.click();
+$("exportBtn").addEventListener("click", async () => {
+  const data = JSON.stringify({...S, exportado: new Date().toISOString(), app: "mi-panel " + VERSION}, null, 2), filename = `mi-panel-${today()}.json`;
+  if (IN_CLAUDE) {
+    const dl = await window.claude.use("downloads").catch(() => null);
+    if (!dl) { $("dataStatus").textContent = "Aquí no se pueden descargar archivos. Tus datos ya se guardan en tu cuenta."; return; }
+    try { await dl.save({filename, data}); $("dataStatus").textContent = "Copia guardada."; }
+    catch (e) { $("dataStatus").textContent = "No se ha guardado la copia."; }
+    return;
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], {type: "application/json"})); a.download = filename; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   $("dataStatus").textContent = "Copia descargada. Ábrela en el otro dispositivo con «Restaurar copia».";
 });
@@ -590,15 +683,15 @@ $("importFile").addEventListener("change", async e => {
   try {
     const d = JSON.parse(await f.text());
     if (!d || !Array.isArray(d.apps) || !Array.isArray(d.tasks)) throw new Error("formato");
-    if (!confirm("Esto sustituye lo que hay en este dispositivo por la copia. ¿Seguir?")) return;
+    if (!(await ask(cloud ? "Esto sustituye todo tu panel (en todos tus dispositivos) por la copia. ¿Seguir?" : "Esto sustituye lo que hay en este dispositivo por la copia. ¿Seguir?", "Restaurar"))) return;
     delete d.exportado; delete d.app;
     S = {...EMPTY(), ...d, timer: {...EMPTY().timer, ...(d.timer || {}), running: false}};
     save(); $("dataStatus").textContent = `Copia restaurada: ${S.apps.length} apps, ${S.tasks.length} tareas, ${S.habits.length} hábitos.`;
   } catch (err) { $("dataStatus").textContent = "Ese archivo no es una copia de Mi panel."; }
   e.target.value = "";
 });
-$("resetBtn").addEventListener("click", () => {
-  if (!confirm("¿Borrar todo lo de Mi panel en este dispositivo? (Fuego lento no se toca)")) return;
+$("resetBtn").addEventListener("click", async () => {
+  if (!(await ask(cloud ? "¿Borrar todo tu panel, también en tus otros dispositivos? Fuego lento no se toca." : "¿Borrar todo lo de Mi panel en este dispositivo? Fuego lento no se toca.", "Borrar todo"))) return;
   clearInterval(tick); S = EMPTY(); save(); toast("Panel reiniciado.");
 });
 
@@ -629,5 +722,26 @@ window.addEventListener("storage", e => {
   if (e.key === KEY && e.newValue) { S = load(); renderAll(); if (S.timer.running) loop(); else clearInterval(tick); } // otra pestaña cambió algo
 });
 setInterval(() => { if (view === "inicio" && !document.hidden) renderInicio(); }, 60e3);
-if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if (!IN_CLAUDE && "serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+document.querySelectorAll(IN_CLAUDE ? ".web-only" : ".claude-only").forEach(el => { el.hidden = true; });
+if (!IN_CLAUDE) setSync("local");
+initCloud();
+// Instalar como app de escritorio desde la app de Claude
+(async () => {
+  if (!IN_CLAUDE) return;
+  const desk = await window.claude.use("desktop").catch(() => null);
+  if (!desk || !desk.install) return;
+  let st = await desk.install.state().catch(() => null);
+  const paint = () => document.querySelectorAll("[data-install]").forEach(b => {
+    b.hidden = st !== "available" && st !== "installed";
+    b.querySelector("span").textContent = st === "installed" ? "Abrir la app" : "Instalar en el ordenador";
+  });
+  paint();
+  document.querySelectorAll("[data-install]").forEach(b => b.addEventListener("click", async () => {
+    try {
+      if (st === "installed") await desk.install.open?.();
+      else { await desk.install.request(); st = await desk.install.state().catch(() => st); paint(); }
+    } catch (e) { toast("No se ha podido instalar ahora."); }
+  }));
+})();
 })();
