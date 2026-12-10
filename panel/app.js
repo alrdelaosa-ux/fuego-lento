@@ -2,7 +2,7 @@
    Datos en localStorage de este navegador. Lee (sin tocar) los datos de Fuego lento si está en el mismo sitio. */
 (() => {
 "use strict";
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 const KEY = "panel:v1";
 const FL_KEY = "fuegolento:v1";
 
@@ -46,55 +46,108 @@ function safeUrl(u) {
 }
 const isWeb = u => /^https?:/i.test(u);
 
+// ---------- Logos ----------
+// Marcas reales (logos.js, Simple Icons) e iconos diseñados para las que no tienen logo libre.
+const GLYPHS = {
+  fuego: ["Fuego lento", "#F2A93B", "M12 2c1 4-3 6-3 10a3 3 0 0 0 6 0c0-1.5-.6-2.6-1-3.4 2.6 1.2 4 3.7 4 6.4A6 6 0 0 1 6 15c0-6 6-8 6-13z", ["fuego-lento", "fuegolento"]],
+  ente: ["Ente Auth", "#22C55E", "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6zM9 12l2 2 4-4", ["ente.io"]],
+  localsend: ["LocalSend", "#14B8A6", "M4 11a8 8 0 0 1 16 0M7.5 11a4.5 4.5 0 0 1 9 0M12 11v9M9 17l3 3 3-3", ["localsend.org"]],
+  phonelink: ["Enlace Móvil", "#0EA5E9", "M2 5h13v9H2zM0.5 17h16M18 8h4.5v12H18zM6 14v3", ["microsoft.com/windows/sync", "phonelink"]],
+  everything: ["Everything", "#F97316", "M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM20 20l-4.8-4.8M8 10.5h5", ["voidtools.com"]],
+  powertoys: ["PowerToys", "#F59E0B", "M13 2 4 14h7l-1 8 9-12h-7z", ["powertoys"]],
+  forest: ["Forest", "#22C55E", "M12 3l6 9h-3l4 6H5l4-6H6zM12 18v3", ["forestapp.cc"]],
+  loop: ["Loop Habit Tracker", "#06B6D4", "M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4", ["loophabits.org"]],
+  insight: ["Insight Timer", "#EAB308", "M12 20c-4 0-8-2-9-6 3 0 6 1 9 4 3-3 6-4 9-4-1 4-5 6-9 6zM12 18c-2-2-3-5-2-9 1 1 2 2 2 3 0-1 1-2 2-3 1 4 0 7-2 9z", ["insighttimer.com"]],
+};
+// Iconos para hábitos
+const HICONS = {
+  agua: ["Agua", "M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"],
+  caminar: ["Caminar", "M8 3c1.7 0 2.5 2 2.5 4S9.5 11 8 11 5.5 9 5.5 7 6.3 3 8 3zM6 13.5h4M16 9c1.7 0 2.5 2 2.5 4s-1 4-2.5 4-2.5-2-2.5-4 .8-4 2.5-4zM14 19.5h4"],
+  leer: ["Leer", "M12 6.5C10.5 5 8 4.5 4 4.5v13c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-13c-4 0-6.5.5-8 2zM12 6.5v13"],
+  deporte: ["Deporte", "M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"],
+  dormir: ["Dormir", "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"],
+  meditar: ["Meditar", GLYPHS.insight[2]],
+  comer: ["Comer sano", "M5 19c0-8 5-14 15-14 0 10-6 15-14 15M5 19l7-7"],
+  estudiar: ["Estudiar", "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"],
+  sinmovil: ["Sin móvil", "M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM3 3l18 18"],
+  dinero: ["Ahorrar", "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5V8M12 16v1.5"],
+  corazon: ["Cuidarme", "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"],
+  check: ["Otro", "M5 12l4 4 10-10"],
+};
+const BR = window.BRANDS || {};
+const DOMAINS = [];
+for (const [k, b] of Object.entries(BR)) for (const d of b.d) DOMAINS.push([d, "b", k]);
+for (const [k, g] of Object.entries(GLYPHS)) for (const d of g[3]) DOMAINS.push([d, "g", k]);
+DOMAINS.sort((a, b) => b[0].length - a[0].length);
+function logoFor(url, name) {
+  const u = String(url || "").toLowerCase(), n = norm(name || "");
+  if (u === "../") return {g: "fuego"};
+  for (const [d, t, k] of DOMAINS) if (u.includes(d)) return t === "b" ? {b: k} : {g: k};
+  for (const [k, b] of Object.entries(BR)) if (norm(b.t) === n) return {b: k};
+  for (const [k, g] of Object.entries(GLYPHS)) if (norm(g[0]) === n) return {g: k};
+  return null;
+}
+const lum = hex => { const v = parseInt(hex.slice(1), 16), c = [v >> 16, v >> 8 & 255, v & 255].map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+// Logo dentro de un cuadrado de cristal. Los logos muy oscuros (GitHub, Notion, X…) se dibujan en blanco.
+function logoHTML(a) {
+  const L = logoFor(a.url, a.name);
+  if (L && L.b) { const b = BR[L.b], col = lum(b.c) < .06 ? "#FFFFFF" : b.c; return `<span class="ico" style="--c:${col}"><svg class="bl" viewBox="0 0 24 24" aria-hidden="true"><path d="${b.p}"/></svg></span>`; }
+  if (L && L.g) { const g = GLYPHS[L.g]; return `<span class="ico" style="--c:${g[1]}"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="${g[2]}"/></svg></span>`; }
+  const col = /^#[0-9a-f]{6}$/i.test(a.color || "") ? a.color : COLORS[0];
+  return `<span class="ico mono" style="--c:${col}">${esc(String(a.name || "?").trim().slice(0, 1).toUpperCase())}</span>`;
+}
+const logoColor = (url, name, fb) => { const L = logoFor(url, name); return L && L.b ? BR[L.b].c : L && L.g ? GLYPHS[L.g][1] : fb; };
+const hIcon = h => { const k = HICONS[h.icon] ? h.icon : "check"; return `<svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="${HICONS[k][1]}"/></svg>`; };
+
 // ---------- Catálogos ----------
 const COLORS = ["#FF7A6B", "#F2A93B", "#E3992B", "#34D399", "#38BDF8", "#6366F1", "#A78BFA", "#EC4899", "#F43F5E", "#94A3B8"];
 
 const DEFAULT_APPS = [
-  {name: "Fuego lento", url: FL_URL, emoji: "🔥", color: "#E3992B", cat: "Mis apps", dev: "ambos"},
-  {name: "Claude", url: "https://claude.ai", emoji: "✳️", color: "#D97757", cat: "Trabajo", dev: "ambos"},
-  {name: "Gmail", url: "https://mail.google.com", emoji: "✉️", color: "#F43F5E", cat: "Trabajo", dev: "ambos"},
-  {name: "Calendario", url: "https://calendar.google.com", emoji: "📅", color: "#38BDF8", cat: "Trabajo", dev: "ambos"},
-  {name: "GitHub", url: "https://github.com", emoji: "🐙", color: "#6366F1", cat: "Trabajo", dev: "pc"},
-  {name: "Obsidian", url: "obsidian://open", emoji: "💎", color: "#A78BFA", cat: "Trabajo", dev: "ambos"},
-  {name: "WhatsApp", url: "https://web.whatsapp.com", emoji: "💬", color: "#34D399", cat: "Social", dev: "pc"},
-  {name: "YouTube", url: "https://www.youtube.com", emoji: "▶️", color: "#F43F5E", cat: "Ocio", dev: "ambos"},
-  {name: "Spotify", url: "https://open.spotify.com", emoji: "🎧", color: "#34D399", cat: "Ocio", dev: "ambos"},
+  {name: "Fuego lento", url: FL_URL, color: "#E3992B", cat: "Mis apps", dev: "ambos"},
+  {name: "Claude", url: "https://claude.ai", color: "#D97757", cat: "Trabajo", dev: "ambos"},
+  {name: "Gmail", url: "https://mail.google.com", color: "#F43F5E", cat: "Trabajo", dev: "ambos"},
+  {name: "Calendario", url: "https://calendar.google.com", color: "#38BDF8", cat: "Trabajo", dev: "ambos"},
+  {name: "GitHub", url: "https://github.com", color: "#6366F1", cat: "Trabajo", dev: "pc"},
+  {name: "Obsidian", url: "obsidian://open", color: "#A78BFA", cat: "Trabajo", dev: "ambos"},
+  {name: "WhatsApp", url: "https://web.whatsapp.com", color: "#34D399", cat: "Social", dev: "pc"},
+  {name: "YouTube", url: "https://www.youtube.com", color: "#F43F5E", cat: "Ocio", dev: "ambos"},
+  {name: "Spotify", url: "https://open.spotify.com", color: "#34D399", cat: "Ocio", dev: "ambos"},
 ];
 
 // Recomendaciones: todas con versión gratuita. dev: dónde existen.
 const RECO = [
   {cat: "Seguridad (lo primero)", d: "Lo que más te protege con menos esfuerzo: contraseñas distintas en todo y doble factor.", items: [
-    {n: "Bitwarden", e: "🔐", c: "#3B82F6", url: "https://bitwarden.com", dev: ["pc", "movil"], d: "Gestor de contraseñas gratis y de código abierto. Se sincroniza entre ordenador y móvil."},
-    {n: "Proton Pass", e: "🛡️", c: "#8B5CF6", url: "https://proton.me/pass", dev: ["pc", "movil"], d: "Alternativa a Bitwarden con alias de correo para no dar tu email real."},
-    {n: "Ente Auth", e: "🔢", c: "#22C55E", url: "https://ente.io/auth", dev: ["pc", "movil"], d: "Códigos de doble factor con copia cifrada: si pierdes el móvil, no pierdes las cuentas."},
+    {n: "Bitwarden", url: "https://bitwarden.com", dev: ["pc", "movil"], d: "Gestor de contraseñas gratis y de código abierto. Se sincroniza entre ordenador y móvil."},
+    {n: "Proton Pass", url: "https://proton.me/pass", dev: ["pc", "movil"], d: "Alternativa a Bitwarden con alias de correo para no dar tu email real."},
+    {n: "Ente Auth", url: "https://ente.io/auth", dev: ["pc", "movil"], d: "Códigos de doble factor con copia cifrada: si pierdes el móvil, no pierdes las cuentas."},
   ]},
   {cat: "Del ordenador al móvil y al revés", d: "Pasa fotos, archivos y enlaces sin cables ni mandártelos por WhatsApp.", items: [
-    {n: "LocalSend", e: "📡", c: "#14B8A6", url: "https://localsend.org", dev: ["pc", "movil"], d: "Envía archivos entre cualquier ordenador y móvil de tu wifi. Gratis y sin cuenta."},
-    {n: "Enlace Móvil", e: "🔗", c: "#0EA5E9", url: "https://www.microsoft.com/windows/sync-across-your-devices", dev: ["pc", "movil"], d: "Windows: mensajes, llamadas y fotos del móvil en el ordenador."},
-    {n: "KDE Connect", e: "🪄", c: "#6366F1", url: "https://kdeconnect.kde.org", dev: ["pc", "movil"], d: "Portapapeles compartido, notificaciones y control remoto entre móvil y PC."},
+    {n: "LocalSend", url: "https://localsend.org", dev: ["pc", "movil"], d: "Envía archivos entre cualquier ordenador y móvil de tu wifi. Gratis y sin cuenta."},
+    {n: "Enlace Móvil", url: "https://www.microsoft.com/windows/sync-across-your-devices", dev: ["pc", "movil"], d: "Windows: mensajes, llamadas y fotos del móvil en el ordenador."},
+    {n: "KDE Connect", url: "https://kdeconnect.kde.org", dev: ["pc", "movil"], d: "Portapapeles compartido, notificaciones y control remoto entre móvil y PC."},
   ]},
   {cat: "Organízate", d: "Para que lo que tienes en la cabeza viva en un sitio fiable.", items: [
-    {n: "Todoist", e: "✅", c: "#EF4444", url: "https://todoist.com", dev: ["pc", "movil"], d: "Tareas con lenguaje natural («pagar luz cada día 5») y widget en el móvil."},
-    {n: "TickTick", e: "⏱️", c: "#3B82F6", url: "https://ticktick.com", dev: ["pc", "movil"], d: "Tareas, calendario, hábitos y pomodoro en una sola app."},
-    {n: "Obsidian", e: "💎", c: "#A78BFA", url: "https://obsidian.md", dev: ["pc", "movil"], d: "Notas en archivos tuyos. Fuego lento ya puede volcar tu cartera en tu bóveda."},
-    {n: "Notion", e: "📓", c: "#94A3B8", url: "https://www.notion.so", dev: ["pc", "movil"], d: "Páginas y bases de datos para proyectos, listas y planificación."},
+    {n: "Todoist", url: "https://todoist.com", dev: ["pc", "movil"], d: "Tareas con lenguaje natural («pagar luz cada día 5») y widget en el móvil."},
+    {n: "TickTick", url: "https://ticktick.com", dev: ["pc", "movil"], d: "Tareas, calendario, hábitos y pomodoro en una sola app."},
+    {n: "Obsidian", url: "https://obsidian.md", dev: ["pc", "movil"], d: "Notas en archivos tuyos. Fuego lento ya puede volcar tu cartera en tu bóveda."},
+    {n: "Notion", url: "https://www.notion.so", dev: ["pc", "movil"], d: "Páginas y bases de datos para proyectos, listas y planificación."},
   ]},
   {cat: "Superpoderes para el ordenador", d: "Pequeñas utilidades que ahorran tiempo cada día.", items: [
-    {n: "PowerToys", e: "🧰", c: "#F59E0B", url: "https://learn.microsoft.com/windows/powertoys/", dev: ["pc"], d: "Windows: lanzador con Alt+Espacio, organizar ventanas, selector de color y más."},
-    {n: "Everything", e: "🔎", c: "#F97316", url: "https://www.voidtools.com", dev: ["pc"], d: "Windows: encuentra cualquier archivo al instante mientras escribes."},
-    {n: "ShareX", e: "📸", c: "#10B981", url: "https://getsharex.com", dev: ["pc"], d: "Windows: capturas, grabaciones de pantalla y anotaciones con atajos."},
-    {n: "Raycast", e: "🚀", c: "#F43F5E", url: "https://www.raycast.com", dev: ["pc"], d: "Mac: lanzador potentísimo con portapapeles, ventanas y atajos."},
+    {n: "PowerToys", url: "https://learn.microsoft.com/windows/powertoys/", dev: ["pc"], d: "Windows: lanzador con Alt+Espacio, organizar ventanas, selector de color y más."},
+    {n: "Everything", url: "https://www.voidtools.com", dev: ["pc"], d: "Windows: encuentra cualquier archivo al instante mientras escribes."},
+    {n: "ShareX", url: "https://getsharex.com", dev: ["pc"], d: "Windows: capturas, grabaciones de pantalla y anotaciones con atajos."},
+    {n: "Raycast", url: "https://www.raycast.com", dev: ["pc"], d: "Mac: lanzador potentísimo con portapapeles, ventanas y atajos."},
   ]},
   {cat: "Concentración y bienestar", d: "Menos pantalla sin sentido, más foco.", items: [
-    {n: "Forest", e: "🌳", c: "#22C55E", url: "https://www.forestapp.cc", dev: ["movil"], d: "Planta un árbol que se muere si coges el móvil mientras te concentras."},
-    {n: "Loop Habit Tracker", e: "🔁", c: "#06B6D4", url: "https://loophabits.org", dev: ["movil"], d: "Android: hábitos con estadísticas, gratis y sin anuncios."},
-    {n: "Insight Timer", e: "🧘", c: "#EAB308", url: "https://insighttimer.com", dev: ["movil", "pc"], d: "Miles de meditaciones guiadas gratis, también en español."},
+    {n: "Forest", url: "https://www.forestapp.cc", dev: ["movil"], d: "Planta un árbol que se muere si coges el móvil mientras te concentras."},
+    {n: "Loop Habit Tracker", url: "https://loophabits.org", dev: ["movil"], d: "Android: hábitos con estadísticas, gratis y sin anuncios."},
+    {n: "Insight Timer", url: "https://insighttimer.com", dev: ["movil", "pc"], d: "Miles de meditaciones guiadas gratis, también en español."},
   ]},
   {cat: "Aprender y crear", d: "Para seguir aprendiendo un poco cada día.", items: [
-    {n: "Claude", e: "✳️", c: "#D97757", url: "https://claude.ai", dev: ["pc", "movil"], d: "Asistente para escribir, resumir, programar y pensar ideas."},
-    {n: "Duolingo", e: "🦉", c: "#58CC02", url: "https://www.duolingo.com", dev: ["pc", "movil"], d: "Idiomas en 5 minutos al día."},
-    {n: "Canva", e: "🎨", c: "#06B6D4", url: "https://www.canva.com", dev: ["pc", "movil"], d: "Diseños, presentaciones y vídeos con plantillas."},
-    {n: "Pocket Casts", e: "🎙️", c: "#F43F5E", url: "https://pocketcasts.com", dev: ["pc", "movil"], d: "Podcasts sincronizados entre el ordenador y el móvil."},
+    {n: "Claude", url: "https://claude.ai", dev: ["pc", "movil"], d: "Asistente para escribir, resumir, programar y pensar ideas."},
+    {n: "Duolingo", url: "https://www.duolingo.com", dev: ["pc", "movil"], d: "Idiomas en 5 minutos al día."},
+    {n: "Canva", url: "https://www.canva.com", dev: ["pc", "movil"], d: "Diseños, presentaciones y vídeos con plantillas."},
+    {n: "Pocket Casts", url: "https://pocketcasts.com", dev: ["pc", "movil"], d: "Podcasts sincronizados entre el ordenador y el móvil."},
   ]},
 ];
 
@@ -116,7 +169,7 @@ const EMPTY = () => ({
   weather: {on: false, lat: null, lon: null, cache: null},
   apps: DEFAULT_APPS.map(a => ({id: uid(), ...a})),
   tasks: [], habits: [], focus: {}, focusCfg: {foco: 25, pausa: 5},
-  notes: [{id: uid(), text: "Bienvenido a tu panel ✦\n\nEscribe aquí lo que quieras: se guarda solo.", updated: new Date().toISOString()}],
+  notes: [{id: uid(), text: "Bienvenido a tu panel.\n\nEscribe aquí lo que quieras: se guarda solo.", updated: new Date().toISOString()}],
   timer: {mode: "foco", running: false, end: 0, left: 25 * 60},
 });
 let S = load();
@@ -355,7 +408,7 @@ function tileHTML(a, withEdit = false) {
   const target = isWeb(url) ? ` target="_blank" rel="noopener"` : "";
   const dv = a.dev === "pc" ? "Ordenador" : a.dev === "movil" ? "Móvil" : "";
   return `<a class="tile" href="${esc(url || "#")}"${target} data-id="${a.id}" draggable="${withEdit && editing}">
-    <span class="ico" style="--c:${esc(a.color || COLORS[0])}">${esc(a.emoji || a.name.slice(0, 1).toUpperCase())}</span>
+    ${logoHTML(a)}
     <span class="nm">${esc(a.name)}</span>${withEdit && dv ? `<span class="dv">${dv}</span>` : ""}
     ${withEdit ? `<button class="edit" type="button" data-edit="${a.id}" aria-label="Editar ${esc(a.name)}">${icon("i-edit")}</button>` : ""}</a>`;
 }
@@ -397,13 +450,15 @@ function openAppDlg(a = null, preset = null) {
   editApp = a ? a.id : null;
   const v = a || preset || {};
   $("appDlgTitle").textContent = a ? "Editar app" : "Añadir app";
-  $("aEmoji").value = v.emoji || ""; $("aName").value = v.name || ""; $("aUrl").value = v.url || "";
+  $("aName").value = v.name || ""; $("aUrl").value = v.url || "";
   $("aCat").value = v.cat || ""; $("aDev").value = v.dev || "ambos";
   pickColor = v.color || COLORS[Math.floor(Math.random() * COLORS.length)];
   renderSwatches(); $("aDelete").hidden = !a;
-  $("appDlg").showModal(); setTimeout(() => (a ? $("aName") : $("aEmoji")).focus(), 30);
+  $("appDlg").showModal(); setTimeout(() => $("aName").focus(), 30);
 }
-function renderSwatches() {
+function renderPreview() { $("aPreview").innerHTML = logoHTML({name: $("aName").value || "?", url: $("aUrl").value, color: pickColor}); }
+["aName", "aUrl"].forEach(id => $(id).addEventListener("input", renderPreview));
+function renderSwatches() { renderPreview();
   const cs = COLORS.includes(pickColor) ? COLORS : [pickColor, ...COLORS];
   $("aColor").innerHTML = cs.map(c => `<button type="button" style="--c:${esc(c)}" data-c="${esc(c)}" aria-label="Color ${esc(c)}" aria-pressed="${c === pickColor}"></button>`).join("");
 }
@@ -412,7 +467,7 @@ $("aCancel").addEventListener("click", () => $("appDlg").close());
 $("appForm").addEventListener("submit", e => {
   const url = safeUrl($("aUrl").value);
   if (!url) { e.preventDefault(); toast("Ese enlace no vale. Prueba con https://…"); $("aUrl").focus(); return; }
-  const data = {name: $("aName").value.trim(), url, emoji: $("aEmoji").value.trim(), color: pickColor, cat: $("aCat").value.trim() || "Otras", dev: $("aDev").value};
+  const data = {name: $("aName").value.trim(), url, color: pickColor, cat: $("aCat").value.trim() || "Otras", dev: $("aDev").value};
   if (editApp) S.apps = S.apps.map(a => a.id === editApp ? {...a, ...data} : a);
   else S.apps.push({id: uid(), ...data});
   save(); toast(editApp ? "App actualizada." : "App añadida.");
@@ -429,7 +484,7 @@ function renderTasks() {
   let list = S.tasks.filter(t => taskFilter === "hechas" ? t.done : !t.done && (taskFilter !== "hoy" || (t.date && t.date <= t0)));
   list.sort(taskFilter === "hechas" ? (a, b) => String(b.doneAt).localeCompare(String(a.doneAt))
     : (a, b) => (a.date || "9999").localeCompare(b.date || "9999") || a.prio - b.prio || String(a.created).localeCompare(String(b.created)));
-  const emptyMsg = {pend: "Nada pendiente. Disfrútalo ☕", hoy: "Nada para hoy ni atrasado.", hechas: "Aún no has completado tareas."}[taskFilter];
+  const emptyMsg = {pend: "Nada pendiente. Disfrútalo.", hoy: "Nada para hoy ni atrasado.", hechas: "Aún no has completado tareas."}[taskFilter];
   $("taskList").innerHTML = list.length ? list.map(t => {
     const late = !t.done && t.date && t.date < t0;
     const dl = t.date ? (t.date === t0 ? "Hoy" : fmtShort(t.date)) : "";
@@ -464,7 +519,7 @@ function renderHabits() {
   let h = `<table class="htable"><thead><tr><th></th>${days.map(d => `<th>${d.toLocaleDateString("es-ES", {weekday: "short"}).replace(".", "")}<br>${d.getDate()}</th>`).join("")}<th></th></tr></thead><tbody>`;
   for (const x of S.habits) {
     const st = habitStreak(x);
-    h += `<tr><td><span class="hname"><span>${esc(x.emoji || "•")}</span><span>${esc(x.name)}<br><small>${st ? "🔥 " + st + (st === 1 ? " día" : " días") : "Sin racha"}</small></span></span></td>`;
+    h += `<tr><td><span class="hname"><span class="hic">${hIcon(x)}</span><span>${esc(x.name)}<br><small>${st ? icon("i-flame", "streak") + st + (st === 1 ? " día" : " días") : "Sin racha"}</small></span></span></td>`;
     h += days.map(d => { const s = iso(d), on = !!x.days[s]; return `<td><button type="button" class="hbox ${on ? "on" : ""} ${s === today() ? "today" : ""}" data-h="${x.id}" data-d="${s}" aria-pressed="${on}" aria-label="${esc(x.name)} el ${s}">${on ? "✓" : ""}</button></td>`; }).join("");
     h += `<td><button class="x" type="button" data-hdel="${x.id}" aria-label="Borrar hábito">${icon("i-x")}</button></td></tr>`;
   }
@@ -472,7 +527,7 @@ function renderHabits() {
 }
 $("habitForm").addEventListener("submit", e => {
   e.preventDefault(); const name = $("habitText").value.trim(); if (!name) return;
-  S.habits.push({id: uid(), name, emoji: $("habitEmoji").value.trim() || "✦", days: {}});
+  S.habits.push({id: uid(), name, icon: $("habitIcon").value, days: {}});
   $("habitText").value = ""; save();
 });
 $("habitTable").addEventListener("click", e => {
@@ -578,7 +633,7 @@ function renderReco() {
   const have = new Set(S.apps.map(a => norm(a.name)));
   $("recoList").innerHTML = RECO.map((c, ci) => `<section class="reco-cat"><h3>${esc(c.cat)}</h3><p>${esc(c.d)}</p><div class="reco-grid">${c.items.map((r, ri) => {
     const added = have.has(norm(r.n));
-    return `<article class="glass reco"><span class="ico" style="--c:${r.c}">${r.e}</span><div>
+    return `<article class="glass reco">${logoHTML({name: r.n, url: r.url})}<div>
       <h4>${esc(r.n)}</h4><p>${esc(r.d)}</p>
       <div class="tags">${r.dev.includes("pc") ? `<span class="tag">Ordenador</span>` : ""}${r.dev.includes("movil") ? `<span class="tag">Móvil</span>` : ""}</div>
       <div class="row"><button class="btn light ${added ? "added" : ""}" type="button" data-reco="${ci}-${ri}">${added ? "✓ En tus apps" : icon("i-plus") + "Añadir"}</button>
@@ -590,7 +645,7 @@ $("recoList").addEventListener("click", e => {
   const [ci, ri] = b.dataset.reco.split("-").map(Number), r = RECO[ci].items[ri], c = RECO[ci];
   const dev = r.dev.length > 1 ? "ambos" : r.dev[0];
   const cat = /Seguridad/.test(c.cat) ? "Seguridad" : /ordenador al móvil/.test(c.cat) ? "Utilidades" : /Superpoderes/.test(c.cat) ? "Utilidades" : /Concentración/.test(c.cat) ? "Bienestar" : /Aprender/.test(c.cat) ? "Aprender" : "Trabajo";
-  S.apps.push({id: uid(), name: r.n, url: r.url, emoji: r.e, color: r.c, cat, dev});
+  S.apps.push({id: uid(), name: r.n, url: r.url, color: logoColor(r.url, r.n, COLORS[0]), cat, dev});
   save(); toast(`«${r.n}» añadida a tus apps. Puedes cambiar el enlace por el de la app instalada.`);
 });
 
@@ -600,7 +655,7 @@ function openPalette() { $("palInput").value = ""; renderPalette(); $("palette")
 function renderPalette() {
   const q = norm($("palInput").value.trim());
   const all = [
-    ...S.apps.map(a => ({t: a.name, k: a.cat || "App", e: a.emoji || a.name[0], c: a.color, run: () => openUrl(a.url)})),
+    ...S.apps.map(a => ({t: a.name, k: a.cat || "App", app: a, run: () => openUrl(a.url)})),
     ...VIEWS.map(v => ({t: v.t, k: "Ir a", svg: v.i, run: () => go(v.id)})),
     {t: "Nueva tarea", k: "Acción", svg: "i-plus", run: () => action("new-task")},
     {t: "Empezar foco", k: "Acción", svg: "i-timer", run: () => action("focus")},
@@ -613,7 +668,7 @@ function renderPalette() {
 }
 function paintPal() {
   $("palList").innerHTML = palItems.length ? palItems.slice(0, 40).map((x, i) => `<li role="option" data-i="${i}" aria-selected="${i === palSel}">
-    <span class="ico" ${x.c ? `style="--c:${esc(x.c)}"` : ""}>${x.svg ? icon(x.svg) : esc(x.e)}</span><span>${esc(x.t)}</span><span class="k">${esc(x.k)}</span></li>`).join("")
+    ${x.app ? logoHTML(x.app) : `<span class="ico">${icon(x.svg)}</span>`}<span>${esc(x.t)}</span><span class="k">${esc(x.k)}</span></li>`).join("")
     : `<li class="muted">Sin resultados</li>`;
   const sel = $("palList").querySelector('[aria-selected="true"]'); if (sel) sel.scrollIntoView({block: "nearest"});
 }
@@ -639,8 +694,7 @@ function openUrl(u) {
 }
 
 // ---------- Tiempo (opcional, Open-Meteo) ----------
-const WMO = c => c === 0 ? ["☀️", "Despejado"] : c <= 2 ? ["🌤️", "Poco nuboso"] : c === 3 ? ["☁️", "Nublado"] : c <= 48 ? ["🌫️", "Niebla"]
-  : c <= 57 ? ["🌦️", "Llovizna"] : c <= 67 ? ["🌧️", "Lluvia"] : c <= 77 ? ["🌨️", "Nieve"] : c <= 82 ? ["🌧️", "Chubascos"] : c <= 86 ? ["🌨️", "Nevadas"] : ["⛈️", "Tormenta"];
+const WMO = c => c === 0 ? "Despejado" : c <= 2 ? "Poco nuboso" : c === 3 ? "Nublado" : c <= 48 ? "Niebla" : c <= 57 ? "Llovizna" : c <= 67 ? "Lluvia" : c <= 77 ? "Nieve" : c <= 82 ? "Chubascos" : c <= 86 ? "Nevadas" : "Tormenta";
 async function updateWeather(force = false) {
   const w = S.weather;
   if (!w.on || w.lat == null) { $("weather").hidden = true; return; }
@@ -652,7 +706,7 @@ async function updateWeather(force = false) {
       if (d && d.current) { w.cache = {t: Date.now(), temp: d.current.temperature_2m, code: d.current.weather_code}; save(false); }
     } catch (e) { /* sin conexión: se usa lo último guardado */ }
   }
-  if (w.cache) { const [e, txt] = WMO(w.cache.code); $("weather").innerHTML = `${e} <b>${Math.round(w.cache.temp)}°</b> <span class="muted">${txt}</span>`; $("weather").hidden = false; }
+  if (w.cache) { const txt = WMO(w.cache.code); $("weather").innerHTML = `${icon("i-cloud")} <b>${Math.round(w.cache.temp)}°</b> <span class="muted">${txt}</span>`; $("weather").hidden = false; }
 }
 $("setWeather").addEventListener("change", e => {
   if (!e.target.checked) { S.weather = {...S.weather, on: false}; save(false); updateWeather(); return; }
@@ -698,7 +752,7 @@ $("resetBtn").addEventListener("click", async () => {
 function renderChrome() {
   document.documentElement.dataset.accent = S.accent || "coral";
   $("userName").textContent = S.nombre || "Tú";
-  $("avatar").textContent = (S.nombre || "✦").slice(0, 1).toUpperCase();
+  $("avatar").textContent = (S.nombre || "Tú").slice(0, 1).toUpperCase();
   $("ws-name").textContent = S.nombre ? "Panel de " + S.nombre : "Mi panel";
   $("today").textContent = cap(new Date().toLocaleDateString("es-ES", {weekday: "long", day: "numeric", month: "long"}));
   if (document.activeElement !== $("setName")) $("setName").value = S.nombre || "";

@@ -6,7 +6,7 @@
 <title>Mi panel</title>
 <meta name="claude:search" content="Panel personal de cristal esmerilado para ordenador y móvil: lanzador de apps, tareas con fechas, hábitos con rachas, temporizador de foco tipo pomodoro y notas. Fondo de colores difuminados tras paneles translúcidos, barra lateral en escritorio y barra inferior en el móvil. Incluye una lista de apps recomendadas. Parecido a una página de inicio o dashboard personal.">
 <meta name="description" content="Tu panel personal: apps, tareas, hábitos, foco, notas y tu cartera de Fuego lento. Sin cuentas y sin internet.">
-<meta name="theme-color" content="#1A0F13">
+<meta name="theme-color" content="#0B0D12">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -45,7 +45,7 @@
 <div class="shell">
   <aside class="side" aria-label="Menú">
     <div class="ws">
-      <div class="ws-logo" aria-hidden="true">✦</div>
+      <div class="ws-logo" aria-hidden="true"><svg><use href="#i-grid"/></svg></div>
       <div><b id="ws-name">Mi panel</b><small>Personal</small></div>
     </div>
     <button class="search" type="button" data-open-palette>
@@ -147,7 +147,12 @@
     <!-- HÁBITOS -->
     <section class="view" id="v-habitos" data-title="Hábitos" hidden>
       <form class="glass card add-row" id="habitForm" autocomplete="off">
-        <input id="habitEmoji" class="emoji-in" value="💧" aria-label="Emoji" maxlength="4">
+        <select id="habitIcon" aria-label="Icono del hábito">
+          <option value="agua">Agua</option><option value="caminar">Caminar</option><option value="leer">Leer</option>
+          <option value="deporte">Deporte</option><option value="dormir">Dormir</option><option value="meditar">Meditar</option>
+          <option value="comer">Comer sano</option><option value="estudiar">Estudiar</option><option value="sinmovil">Sin móvil</option>
+          <option value="dinero">Ahorrar</option><option value="corazon">Cuidarme</option><option value="check">Otro</option>
+        </select>
         <input id="habitText" placeholder="Nuevo hábito (p. ej. Beber 2 L de agua)" aria-label="Nuevo hábito" required maxlength="60">
         <button class="btn light" type="submit"><svg><use href="#i-plus"/></svg>Añadir</button>
       </form>
@@ -201,7 +206,8 @@
         <label>Tu nombre <input id="setName" maxlength="30" placeholder="Para saludarte"></label>
         <label>Color de acento
           <select id="setAccent">
-            <option value="coral">Coral (como el vídeo)</option>
+            <option value="coral">Cristal transparente</option>
+            <option value="rosa">Rosa coral</option>
             <option value="ambar">Ámbar (como Fuego lento)</option>
             <option value="violeta">Violeta</option>
             <option value="menta">Menta</option>
@@ -251,7 +257,7 @@
   <form id="appForm" method="dialog" class="form">
     <h3 id="appDlgTitle">Añadir app</h3>
     <div class="row gap">
-      <label class="narrow">Icono <input id="aEmoji" maxlength="4" placeholder="🚀"></label>
+      <div class="preview" id="aPreview" aria-hidden="true"></div>
       <label class="grow">Nombre <input id="aName" required maxlength="30"></label>
     </div>
     <label>Enlace <input id="aUrl" required placeholder="https://… o obsidian://…" inputmode="url"></label>
@@ -261,9 +267,8 @@
         <select id="aDev"><option value="ambos">Ordenador y móvil</option><option value="pc">Solo ordenador</option><option value="movil">Solo móvil</option></select>
       </label>
     </div>
-    <label>Color
-      <div class="swatches" id="aColor"></div>
-    </label>
+    <p class="muted small-txt">El logo sale solo a partir del enlace o del nombre. Si la app no tiene logo, se usa su inicial con este color:</p>
+    <div class="swatches" id="aColor"></div>
     <datalist id="catList"></datalist>
     <div class="row gap end">
       <button class="btn danger" type="button" id="aDelete" hidden>Quitar</button>
@@ -284,4 +289,5 @@
   </form>
 </dialog>
 
+<script src="logos.js"></script>
 <script src="app.js"></script>
