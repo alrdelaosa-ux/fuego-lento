@@ -2,7 +2,7 @@
    Datos: localStorage de este navegador. Copia de seguridad: JSON. Obsidian: File System Access API. */
 (() => {
 "use strict";
-const VERSION = "3.0.1";
+const VERSION = "3.0.2";
 const KEY = "fuegolento:v1";
 
 // ---------- Utilidades ----------
@@ -31,6 +31,20 @@ function toast(msg) {
 // ---------- Estado y guardado ----------
 const EMPTY = () => ({version: 1, cfg: {}, pasos: {}, activos: [], ops: [], hist: {}, ajustes: {tema: "auto", autoSync: false}, meta: {creado: new Date().toISOString(), ultimaCopia: null}});
 let S = load();
+// ---------- Dentro de Mi panel ----------
+// El panel guarda tu cartera en tu cuenta y la sincroniza entre dispositivos; hablamos con él por mensajes.
+const EMBED = window.parent !== window;
+function tellPanel(type, extra = {}) { if (EMBED) try { window.parent.postMessage({src: "fuegolento", type, ...extra}, "*"); } catch (e) { /* sin panel */ } }
+window.addEventListener("message", e => {
+  const m = e.data;
+  if (!EMBED || e.source !== window.parent || !m || m.src !== "panel" || m.type !== "load") return;
+  const d = m.data;
+  if (!d || !Array.isArray(d.ops) || !Array.isArray(d.activos)) return;
+  if (String((d.meta || {}).guardado || "") <= String((S.meta || {}).guardado || "")) return; // lo de aquí es igual o más nuevo
+  S = {...EMPTY(), ...d};
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (err) { /* lo guarda el panel */ }
+  renderAll();
+});
 function load() {
   try { const raw = localStorage.getItem(KEY); if (raw) return {...EMPTY(), ...JSON.parse(raw)}; } catch (e) { /* sin almacenamiento */ }
   return EMPTY();
@@ -38,8 +52,10 @@ function load() {
 let storageOk = true;
 function save({snapshot = true} = {}) {
   if (snapshot) snapshotMonth();
+  S.meta = {...S.meta, guardado: new Date().toISOString()};
+  tellPanel("state", {data: S});
   try { localStorage.setItem(KEY, JSON.stringify(S)); storageOk = true; }
-  catch (e) { storageOk = false; showBanner("No se ha podido guardar en este navegador. Descarga una copia en Datos para no perder nada."); }
+  catch (e) { storageOk = false; if (!EMBED) showBanner("No se ha podido guardar en este navegador. Descarga una copia en Datos para no perder nada."); }
   renderAll();
   if (S.ajustes.autoSync && vaultHandle) syncVault(true);
 }
@@ -544,6 +560,7 @@ $("fcNext").addEventListener("click", () => { fc = (fc + 1) % CARDS.length; show
 
 // ---------- Descargas, copias ----------
 function download(name, text, type) {
+  if (EMBED) { tellPanel("download", {name, text}); return; } // dentro de Mi panel descarga el panel, que tiene permiso
   const url = URL.createObjectURL(new Blob([text], {type: type + ";charset=utf-8"}));
   const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -657,7 +674,7 @@ $("installBtn").addEventListener("click", async () => { if (!installEvt) return;
 window.addEventListener("appinstalled", () => { $("installNote").textContent = "Instalada. Búscala como «Fuego lento» en el menú Inicio."; });
 if (window.matchMedia("(display-mode: standalone)").matches) $("installNote").textContent = "Estás usando la app instalada.";
 else if (location.protocol === "file:") $("installNote").textContent = "Para instalarla, ábrela con «Abrir Fuego lento.bat» (así funciona sin internet).";
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+try { if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) { /* dentro de Claude no hay service worker */ }
 
 // ---------- Tema ----------
 function applyTheme() { const t = S.ajustes.tema; if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t); $("themeBtn").title = "Tema: " + ({auto: "automático", light: "claro", dark: "oscuro"}[t]); }
@@ -687,5 +704,6 @@ function renderAll() { fillCfg(); renderSteps(); renderInicio(); renderCartera()
 $("ver").textContent = VERSION;
 $("o-fecha").value = today();
 applyTheme(); route(); renderQuiz(); renderAll(); renderSim(); showCard(); initVault();
+tellPanel("state", {data: S});
 window.addEventListener("storage", e => { if (e.key === KEY) { S = load(); renderAll(); } });
 })();

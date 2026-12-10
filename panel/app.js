@@ -2,7 +2,7 @@
    Datos en localStorage de este navegador. Lee (sin tocar) los datos de Fuego lento si está en el mismo sitio. */
 (() => {
 "use strict";
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 const KEY = "panel:v1";
 const FL_KEY = "fuegolento:v1";
 
@@ -23,7 +23,9 @@ const fmtShort = s => { const d = new Date(s + "T12:00:00"); return d.toLocaleDa
 const mondayOf = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === "function");
-const FL_URL = IN_CLAUDE ? "https://alrdelaosa-ux.github.io/fuego-lento/" : "../";
+// Fuego lento vive dentro del panel, en la sección #fuego (mismo sitio, así el panel lee tu cartera).
+const FL_URL = "#fuego";
+const FL_SRC = IN_CLAUDE ? "fuego/index.html" : "../index.html";
 // Confirmación dentro de la página (Claude no permite confirm()).
 function ask(msg, ok = "Sí") {
   return new Promise(res => {
@@ -49,7 +51,7 @@ const isWeb = u => /^https?:/i.test(u);
 // ---------- Logos ----------
 // Marcas reales (logos.js, Simple Icons) e iconos diseñados para las que no tienen logo libre.
 const GLYPHS = {
-  fuego: ["Fuego lento", "#F2A93B", "M12 2c1 4-3 6-3 10a3 3 0 0 0 6 0c0-1.5-.6-2.6-1-3.4 2.6 1.2 4 3.7 4 6.4A6 6 0 0 1 6 15c0-6 6-8 6-13z", ["fuego-lento", "fuegolento"]],
+  fuego: ["Fuego lento", "#F2A93B", "M12 2c1 4-3 6-3 10a3 3 0 0 0 6 0c0-1.5-.6-2.6-1-3.4 2.6 1.2 4 3.7 4 6.4A6 6 0 0 1 6 15c0-6 6-8 6-13z", ["#fuego", "fuego-lento", "fuegolento"]],
   ente: ["Ente Auth", "#22C55E", "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6zM9 12l2 2 4-4", ["ente.io"]],
   localsend: ["LocalSend", "#14B8A6", "M4 11a8 8 0 0 1 16 0M7.5 11a4.5 4.5 0 0 1 9 0M12 11v9M9 17l3 3 3-3", ["localsend.org"]],
   phonelink: ["Enlace Móvil", "#0EA5E9", "M2 5h13v9H2zM0.5 17h16M18 8h4.5v12H18zM6 14v3", ["microsoft.com/windows/sync", "phonelink"]],
@@ -153,6 +155,7 @@ const RECO = [
 
 const VIEWS = [
   {id: "inicio", t: "Inicio", i: "i-home", g: "General"},
+  {id: "fuego", t: "Fuego lento", i: "i-flame", g: "General"},
   {id: "apps", t: "Mis apps", i: "i-grid", g: "General"},
   {id: "tareas", t: "Tareas", i: "i-check", g: "General"},
   {id: "habitos", t: "Hábitos", i: "i-repeat", g: "General"},
@@ -161,7 +164,7 @@ const VIEWS = [
   {id: "recomendado", t: "Recomendado", i: "i-star", g: "Descubre"},
   {id: "ajustes", t: "Ajustes", i: "i-gear", g: "Tú"},
 ];
-const TABS = ["inicio", "apps", "tareas", "foco", "mas"];
+const TABS = ["inicio", "fuego", "apps", "tareas", "mas"];
 
 // ---------- Estado ----------
 const EMPTY = () => ({
@@ -194,6 +197,7 @@ const SECS = {
   habits: [() => ({list: S.habits}), d => { if (Array.isArray(d.list)) S.habits = d.list; }],
   notes: [() => ({list: S.notes}), d => { if (Array.isArray(d.list)) S.notes = d.list; }],
   focus: [() => ({days: S.focus, cfg: S.focusCfg}), d => { S.focus = d.days || {}; if (d.cfg) S.focusCfg = d.cfg; }],
+  fuego: [() => ({data: flState}), d => { if (validFl(d.data)) { setFl(d.data); postFl(); } }],
 };
 let cloud = null, cloudReady = false, cloudTimer = null;
 const known = {}; // sección -> JSON que hay en la nube (o el último que escribimos)
@@ -248,20 +252,42 @@ async function initCloud() {
         const js = JSON.stringify(d.data());
         if (js === known[k]) continue;
         known[k] = js;
+        if (k === "fuego") { // la cartera manda la más reciente, venga de donde venga
+          const rd = JSON.parse(js).data;
+          if (validFl(rd) && (!flState || flStamp(rd) > flStamp(flState))) { SECS.fuego[1]({data: rd}); dirty.delete(k); lastLocal[k] = secJSON(k); changed = true; }
+          else if (flState && flStamp(flState) > flStamp(rd)) dirty.add(k);
+          continue;
+        }
         if (writing[k] || (dirty.has(k) && !cloudReady)) continue; // lo nuestro manda hasta subirlo
         SECS[k][1](JSON.parse(js)); dirty.delete(k); lastLocal[k] = secJSON(k); changed = true;
       }
       saveKnown();
       if (changed) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* sin almacenamiento */ } renderAll(); }
+      if (!snap.metadata.fromCache && !cloudReady && !snap.docs.some(d => d.id === "fuego") && validFl(flState)) dirty.add("fuego"); // primera vez: subir la cartera
       if (!snap.metadata.fromCache && !cloudReady) { cloudReady = true; clearTimeout(slow); setSync("ok"); queueCloud(); }
     }, () => { clearTimeout(slow); cloud = null; setSync("err"); });
   } catch (e) { setSync("local"); }
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
-// ---------- Fuego lento (solo lectura) ----------
+// ---------- Fuego lento (dentro del panel, por mensajes) ----------
+let flState = null;
+try { flState = JSON.parse(localStorage.getItem(KEY + ":fl") || "null"); } catch (e) { /* nada */ }
+const flStamp = d => String((d && d.meta && d.meta.guardado) || "");
+const validFl = d => !!d && Array.isArray(d.ops) && Array.isArray(d.activos);
+function setFl(d) { flState = d; try { localStorage.setItem(KEY + ":fl", JSON.stringify(d)); } catch (e) { /* nada */ } }
+function postFl() { const w = $("flFrame").contentWindow; if (w && flState) w.postMessage({src: "panel", type: "load", data: flState}, "*"); }
+window.addEventListener("message", e => {
+  const m = e.data;
+  if (!m || m.src !== "fuegolento" || e.source !== $("flFrame").contentWindow) return;
+  if (m.type === "download") { saveFile(String(m.name || "fuego-lento.txt"), String(m.text ?? "")); return; }
+  if (m.type !== "state" || !validFl(m.data)) return;
+  if (!flState || flStamp(m.data) > flStamp(flState) || (!flStamp(m.data) && !flStamp(flState))) { setFl(m.data); save(false); renderInicio(); }
+  else if (flStamp(flState) > flStamp(m.data)) postFl(); // aquí hay una versión más nueva (de otro dispositivo): se la pasamos
+});
 function fuegoLento() {
-  let d; try { d = JSON.parse(localStorage.getItem(FL_KEY) || "null"); } catch (e) { return null; }
+  let d = flState;
+  if (!d) { try { d = JSON.parse(localStorage.getItem(FL_KEY) || "null"); } catch (e) { return null; } }
   if (!d || !Array.isArray(d.ops) || !Array.isArray(d.activos)) return null;
   const pos = {};
   for (const a of d.activos) pos[a.id] = {a, part: 0, coste: 0, last: 0};
@@ -291,6 +317,9 @@ function go(id, push = true) {
   document.querySelectorAll("#tabbar button").forEach(b => b.dataset.go === tabOf ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   if (push && location.hash !== "#" + id) location.hash = id;
   if (id !== "apps") setEditing(false);
+  if (id === "fuego" && !$("flFrame").getAttribute("src")) $("flFrame").setAttribute("src", FL_SRC);
+  document.body.classList.toggle("fl-mode", id === "fuego");
+  if (id === "inicio") renderInicio();
   window.scrollTo({top: 0});
 }
 window.addEventListener("hashchange", () => { const h = location.hash.slice(1) || "inicio"; if (h !== view) go(h, false); });
@@ -302,7 +331,7 @@ function buildNav() {
     html += `<button type="button" data-go="${v.id}">${icon(v.i)}<span>${esc(v.t)}</span>${v.id === "tareas" ? '<span class="count" id="navCount" hidden></span>' : ""}</button>`;
   }
   $("sideNav").innerHTML = html;
-  const tabMeta = {inicio: ["Inicio", "i-home"], apps: ["Apps", "i-grid"], tareas: ["Tareas", "i-check"], foco: ["Foco", "i-timer"], mas: ["Más", "i-more"]};
+  const tabMeta = {inicio: ["Inicio", "i-home"], fuego: ["Cartera", "i-flame"], apps: ["Apps", "i-grid"], tareas: ["Tareas", "i-check"], foco: ["Foco", "i-timer"], mas: ["Más", "i-more"]};
   $("tabbar").innerHTML = TABS.map(t => `<button type="button" data-go="${t}">${icon(tabMeta[t][1])}<span>${tabMeta[t][0]}</span></button>`).join("");
   $("moreNav").innerHTML = VIEWS.filter(v => !TABS.includes(v.id)).map(v => `<button type="button" data-go="${v.id}">${icon(v.i)}<span>${esc(v.t)}</span></button>`).join("");
 }
@@ -377,7 +406,7 @@ function renderInicio() {
   const cards = [
     fl && fl.ops ? {t: "Cartera · Fuego lento", v: eur(fl.valor), href: FL_URL, i: "i-flame", g: ["#F2A93B", "#B45309"],
       d: fl.coste > 0 ? delta(fl.gan >= 0 ? "up" : "down", (fl.gan >= 0 ? "+" : "−") + Math.abs(fl.gan / fl.coste * 100).toFixed(1).replace(".", ",") + " %", fl.gan >= 0 ? "i-up" : "i-down") : delta("neutral", "Sin precio actual")}
-      : {t: "Cartera · Fuego lento", v: "—", href: FL_URL, i: "i-flame", g: ["#F2A93B", "#B45309"], d: delta("neutral", IN_CLAUDE ? "Ábrela para ver tu cartera" : "Apunta tu primera aportación")},
+      : {t: "Cartera · Fuego lento", v: "—", href: FL_URL, i: "i-flame", g: ["#F2A93B", "#B45309"], d: delta("neutral", "Apunta tu primera aportación")},
     {t: "Tareas pendientes", v: String(pend), go: "tareas", i: "i-check", g: ["#FF7A6B", "#9F1239"], d: delta(doneWeek ? "up" : "neutral", doneWeek + " hechas esta semana", doneWeek ? "i-up" : "")},
     {t: "Foco hoy", v: fHoy + " min", go: "foco", i: "i-timer", g: ["#A78BFA", "#4C1D95"],
       d: fAyer ? delta(fHoy >= fAyer ? "up" : "down", (fHoy >= fAyer ? "+" : "−") + Math.abs(Math.round((fHoy - fAyer) / fAyer * 100)) + " % vs ayer", fHoy >= fAyer ? "i-up" : "i-down") : delta("neutral", fHoy ? "¡Buen comienzo!" : "Una sesión de 25 min")},
@@ -413,6 +442,7 @@ function tileHTML(a, withEdit = false) {
     ${withEdit ? `<button class="edit" type="button" data-edit="${a.id}" aria-label="Editar ${esc(a.name)}">${icon("i-edit")}</button>` : ""}</a>`;
 }
 function renderApps() {
+  for (const a of S.apps) if (a.url === "../" || /fuego-lento\/?$/.test(a.url)) a.url = FL_URL; // enlace antiguo -> sección del panel
   const list = S.apps.filter(a => appFilter === "all" || a.dev === "ambos" || a.dev === appFilter);
   const groups = [];
   for (const a of list) { const c = a.cat || "Otras"; let g = groups.find(x => x[0] === c); if (!g) groups.push(g = [c, []]); g[1].push(a); }
@@ -719,18 +749,21 @@ $("setWeather").addEventListener("change", e => {
 // ---------- Ajustes y datos ----------
 $("setName").addEventListener("input", e => { S.nombre = e.target.value.trim().slice(0, 30); save(false); renderChrome(); renderInicio(); });
 $("setAccent").addEventListener("change", e => { S.accent = e.target.value; save(false); renderChrome(); });
-$("exportBtn").addEventListener("click", async () => {
-  const data = JSON.stringify({...S, exportado: new Date().toISOString(), app: "mi-panel " + VERSION}, null, 2), filename = `mi-panel-${today()}.json`;
+// Descarga de archivos para el panel y para Fuego lento (que la pide desde dentro).
+async function saveFile(filename, data) {
   if (IN_CLAUDE) {
     const dl = await window.claude.use("downloads").catch(() => null);
-    if (!dl) { $("dataStatus").textContent = "Aquí no se pueden descargar archivos. Tus datos ya se guardan en tu cuenta."; return; }
-    try { await dl.save({filename, data}); $("dataStatus").textContent = "Copia guardada."; }
-    catch (e) { $("dataStatus").textContent = "No se ha guardado la copia."; }
-    return;
+    if (!dl) { toast("Aquí no se pueden descargar archivos."); return false; }
+    try { await dl.save({filename, data}); toast("Archivo guardado."); return true; }
+    catch (e) { toast("No se ha guardado el archivo."); return false; }
   }
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], {type: "application/json"})); a.download = filename; a.click();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], {type: "application/octet-stream"})); a.download = filename; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  $("dataStatus").textContent = "Copia descargada. Ábrela en el otro dispositivo con «Restaurar copia».";
+  return true;
+}
+$("exportBtn").addEventListener("click", async () => {
+  const ok = await saveFile(`mi-panel-${today()}.json`, JSON.stringify({...S, exportado: new Date().toISOString(), app: "mi-panel " + VERSION}, null, 2));
+  $("dataStatus").textContent = ok ? (IN_CLAUDE ? "Copia guardada." : "Copia descargada. Ábrela en el otro dispositivo con «Restaurar copia».") : "No se ha guardado la copia.";
 });
 $("importFile").addEventListener("change", async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -780,6 +813,7 @@ if (!IN_CLAUDE && "serviceWorker" in navigator && location.protocol !== "file:")
 document.querySelectorAll(IN_CLAUDE ? ".web-only" : ".claude-only").forEach(el => { el.hidden = true; });
 if (!IN_CLAUDE) setSync("local");
 initCloud();
+setTimeout(() => { if (!$("flFrame").getAttribute("src")) $("flFrame").setAttribute("src", FL_SRC); }, 1500);
 // Instalar como app de escritorio desde la app de Claude
 (async () => {
   if (!IN_CLAUDE) return;
