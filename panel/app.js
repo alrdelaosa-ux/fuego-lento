@@ -2,7 +2,7 @@
    Datos en localStorage de este navegador. Lee (sin tocar) los datos de Fuego lento si está en el mismo sitio. */
 (() => {
 "use strict";
-const VERSION = "1.3.0";
+const VERSION = "2.0.0";
 const KEY = "panel:v1";
 const FL_KEY = "fuegolento:v1";
 
@@ -90,13 +90,14 @@ function logoFor(url, name) {
   return null;
 }
 const lum = hex => { const v = parseInt(hex.slice(1), 16), c = [v >> 16, v >> 8 & 255, v & 255].map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
-// Logo dentro de un cuadrado de cristal. Los logos muy oscuros (GitHub, Notion, X…) se dibujan en blanco.
+// Icono tipo pantalla de inicio: squircle del color de la marca y logo en blanco (en negro si el color es muy claro).
+const onCol = c => lum(c) > .55 ? "#1D1D1F" : "#FFFFFF";
 function logoHTML(a) {
   const L = logoFor(a.url, a.name);
-  if (L && L.b) { const b = BR[L.b], col = lum(b.c) < .06 ? "#FFFFFF" : b.c; return `<span class="ico" style="--c:${col}"><svg class="bl" viewBox="0 0 24 24" aria-hidden="true"><path d="${b.p}"/></svg></span>`; }
-  if (L && L.g) { const g = GLYPHS[L.g]; return `<span class="ico" style="--c:${g[1]}"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="${g[2]}"/></svg></span>`; }
+  if (L && L.b) { const b = BR[L.b]; return `<span class="ico" style="--c:#${b.c.replace("#", "")};--on:${onCol(b.c)}"><svg class="bl" viewBox="0 0 24 24" aria-hidden="true"><path d="${b.p}"/></svg></span>`; }
+  if (L && L.g) { const g = GLYPHS[L.g]; return `<span class="ico" style="--c:${g[1]};--on:${onCol(g[1])}"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="${g[2]}"/></svg></span>`; }
   const col = /^#[0-9a-f]{6}$/i.test(a.color || "") ? a.color : COLORS[0];
-  return `<span class="ico mono" style="--c:${col}">${esc(String(a.name || "?").trim().slice(0, 1).toUpperCase())}</span>`;
+  return `<span class="ico mono" style="--c:${col};--on:${onCol(col)}">${esc(String(a.name || "?").trim().slice(0, 1).toUpperCase())}</span>`;
 }
 const logoColor = (url, name, fb) => { const L = logoFor(url, name); return L && L.b ? BR[L.b].c : L && L.g ? GLYPHS[L.g][1] : fb; };
 const hIcon = h => { const k = HICONS[h.icon] ? h.icon : "check"; return `<svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="${HICONS[k][1]}"/></svg>`; };
@@ -168,7 +169,7 @@ const TABS = ["inicio", "fuego", "apps", "tareas", "mas"];
 
 // ---------- Estado ----------
 const EMPTY = () => ({
-  version: 1, nombre: "", accent: "coral",
+  version: 1, nombre: "", accent: "coral", tema: "auto",
   weather: {on: false, lat: null, lon: null, cache: null},
   apps: DEFAULT_APPS.map(a => ({id: uid(), ...a})),
   tasks: [], habits: [], focus: {}, focusCfg: {foco: 25, pausa: 5},
@@ -191,7 +192,7 @@ function save(render = true) {
 // ---------- Sincronización con tu cuenta de Claude (ordenador ⇄ móvil) ----------
 // Un documento privado por sección en data/users/<tu id>/: nadie más lo ve, ni siquiera el dueño del panel.
 const SECS = {
-  prefs: [() => ({nombre: S.nombre, accent: S.accent}), d => { S.nombre = String(d.nombre || ""); S.accent = String(d.accent || "coral"); }],
+  prefs: [() => ({nombre: S.nombre, accent: S.accent, tema: S.tema}), d => { S.nombre = String(d.nombre || ""); S.accent = String(d.accent || "coral"); S.tema = String(d.tema || "auto"); }],
   apps: [() => ({list: S.apps}), d => { if (Array.isArray(d.list)) S.apps = d.list; }],
   tasks: [() => ({list: S.tasks}), d => { if (Array.isArray(d.list)) S.tasks = d.list; }],
   habits: [() => ({list: S.habits}), d => { if (Array.isArray(d.list)) S.habits = d.list; }],
@@ -404,13 +405,13 @@ function renderInicio() {
   const best = S.habits.reduce((m, h) => Math.max(m, habitStreak(h)), 0);
   const delta = (cls, txt, ic) => `<span class="delta ${cls}">${ic ? icon(ic) : ""}${esc(txt)}</span>`;
   const cards = [
-    fl && fl.ops ? {t: "Cartera · Fuego lento", v: eur(fl.valor), href: FL_URL, i: "i-flame", g: ["#F2A93B", "#B45309"],
+    fl && fl.ops ? {t: "Cartera · Fuego lento", v: eur(fl.valor), href: FL_URL, i: "i-flame", g: ["#FF9500", "#FF9500"],
       d: fl.coste > 0 ? delta(fl.gan >= 0 ? "up" : "down", (fl.gan >= 0 ? "+" : "−") + Math.abs(fl.gan / fl.coste * 100).toFixed(1).replace(".", ",") + " %", fl.gan >= 0 ? "i-up" : "i-down") : delta("neutral", "Sin precio actual")}
-      : {t: "Cartera · Fuego lento", v: "—", href: FL_URL, i: "i-flame", g: ["#F2A93B", "#B45309"], d: delta("neutral", "Apunta tu primera aportación")},
-    {t: "Tareas pendientes", v: String(pend), go: "tareas", i: "i-check", g: ["#FF7A6B", "#9F1239"], d: delta(doneWeek ? "up" : "neutral", doneWeek + " hechas esta semana", doneWeek ? "i-up" : "")},
-    {t: "Foco hoy", v: fHoy + " min", go: "foco", i: "i-timer", g: ["#A78BFA", "#4C1D95"],
+      : {t: "Cartera · Fuego lento", v: "—", href: FL_URL, i: "i-flame", g: ["#FF9500", "#FF9500"], d: delta("neutral", "Apunta tu primera aportación")},
+    {t: "Tareas pendientes", v: String(pend), go: "tareas", i: "i-check", g: ["#FF3B30", "#FF3B30"], d: delta(doneWeek ? "up" : "neutral", doneWeek + " hechas esta semana", doneWeek ? "i-up" : "")},
+    {t: "Foco hoy", v: fHoy + " min", go: "foco", i: "i-timer", g: ["#5856D6", "#5856D6"],
       d: fAyer ? delta(fHoy >= fAyer ? "up" : "down", (fHoy >= fAyer ? "+" : "−") + Math.abs(Math.round((fHoy - fAyer) / fAyer * 100)) + " % vs ayer", fHoy >= fAyer ? "i-up" : "i-down") : delta("neutral", fHoy ? "¡Buen comienzo!" : "Una sesión de 25 min")},
-    {t: "Hábitos hoy", v: S.habits.length ? `${hHoy}/${S.habits.length}` : "—", go: "habitos", i: "i-repeat", g: ["#34D399", "#065F46"],
+    {t: "Hábitos hoy", v: S.habits.length ? `${hHoy}/${S.habits.length}` : "—", go: "habitos", i: "i-repeat", g: ["#34C759", "#34C759"],
       d: best ? delta("up", "Racha de " + best + (best === 1 ? " día" : " días"), "i-up") : delta("neutral", S.habits.length ? "Marca el de hoy" : "Crea tu primer hábito")},
   ];
   $("stats").innerHTML = cards.map(c => {
@@ -749,6 +750,8 @@ $("setWeather").addEventListener("change", e => {
 // ---------- Ajustes y datos ----------
 $("setName").addEventListener("input", e => { S.nombre = e.target.value.trim().slice(0, 30); save(false); renderChrome(); renderInicio(); });
 $("setAccent").addEventListener("change", e => { S.accent = e.target.value; save(false); renderChrome(); });
+$("setTheme").addEventListener("change", e => { S.tema = e.target.value; save(false); renderChrome(); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => renderChrome());
 // Descarga de archivos para el panel y para Fuego lento (que la pide desde dentro).
 async function saveFile(filename, data) {
   if (IN_CLAUDE) {
@@ -783,13 +786,18 @@ $("resetBtn").addEventListener("click", async () => {
 });
 
 function renderChrome() {
-  document.documentElement.dataset.accent = S.accent || "coral";
+  const root = document.documentElement;
+  root.dataset.accent = S.accent || "coral";
+  if (S.tema === "claro") root.dataset.theme = "light"; else if (S.tema === "oscuro") root.dataset.theme = "dark"; else delete root.dataset.theme;
+  const dark = S.tema === "oscuro" || (S.tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#000000" : "#F2F2F7";
   $("userName").textContent = S.nombre || "Tú";
   $("avatar").textContent = (S.nombre || "Tú").slice(0, 1).toUpperCase();
   $("ws-name").textContent = S.nombre ? "Panel de " + S.nombre : "Mi panel";
   $("today").textContent = cap(new Date().toLocaleDateString("es-ES", {weekday: "long", day: "numeric", month: "long"}));
   if (document.activeElement !== $("setName")) $("setName").value = S.nombre || "";
   $("setAccent").value = S.accent || "coral";
+  $("setTheme").value = S.tema || "auto";
   $("setWeather").checked = !!S.weather.on;
   $("focusMin").value = S.focusCfg.foco; $("breakMin").value = S.focusCfg.pausa;
 }
