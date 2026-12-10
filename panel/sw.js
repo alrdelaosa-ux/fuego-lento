@@ -1,7 +1,7 @@
 /* Service worker de Mi panel. Cada vez que cambies un archivo, SUBE LA VERSIÓN para renovar la caché. */
-const VERSION = "1.0.0";
+const VERSION = "1.3.0";
 const CACHE = "mi-panel-" + VERSION;
-const FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest",
+const FILES = ["./", "./index.html", "./styles.css", "./app.js", "./logos.js", "./manifest.webmanifest",
   "./icon.svg", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 
 self.addEventListener("install", e => {

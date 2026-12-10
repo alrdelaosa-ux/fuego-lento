@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mi panel</title>
+<meta name="claude:search" content="Panel personal de cristal esmerilado para ordenador y móvil: lanzador de apps, tareas con fechas, hábitos con rachas, temporizador de foco tipo pomodoro y notas. Fondo de colores difuminados tras paneles translúcidos, barra lateral en escritorio y barra inferior en el móvil. Incluye una lista de apps recomendadas. Parecido a una página de inicio o dashboard personal.">
 <meta name="description" content="Tu panel personal: apps, tareas, hábitos, foco, notas y tu cartera de Fuego lento. Sin cuentas y sin internet.">
-<meta name="theme-color" content="#1A0F13">
+<meta name="theme-color" content="#0B0D12">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -44,7 +45,7 @@
 <div class="shell">
   <aside class="side" aria-label="Menú">
     <div class="ws">
-      <div class="ws-logo" aria-hidden="true">✦</div>
+      <div class="ws-logo" aria-hidden="true"><svg><use href="#i-grid"/></svg></div>
       <div><b id="ws-name">Mi panel</b><small>Personal</small></div>
     </div>
     <button class="search" type="button" data-open-palette>
@@ -55,6 +56,7 @@
       <div class="avatar" id="avatar" aria-hidden="true">?</div>
       <div><b id="userName">Tú</b><small id="userSub">Todo guardado en este dispositivo</small></div>
     </div>
+    <button class="btn light install claude-only" type="button" data-install hidden><svg><use href="#i-pc"/></svg><span>Instalar en el ordenador</span></button>
   </aside>
 
   <main id="main" tabindex="-1">
@@ -110,6 +112,11 @@
       </div>
     </section>
 
+    <!-- FUEGO LENTO -->
+    <section class="view" id="v-fuego" data-title="Fuego lento" hidden>
+      <div class="glass flwrap"><iframe id="flFrame" title="Fuego lento: tu plan de inversión"></iframe></div>
+    </section>
+
     <!-- APPS -->
     <section class="view" id="v-apps" data-title="Mis apps" hidden>
       <div class="toolbar">
@@ -145,7 +152,12 @@
     <!-- HÁBITOS -->
     <section class="view" id="v-habitos" data-title="Hábitos" hidden>
       <form class="glass card add-row" id="habitForm" autocomplete="off">
-        <input id="habitEmoji" class="emoji-in" value="💧" aria-label="Emoji" maxlength="4">
+        <select id="habitIcon" aria-label="Icono del hábito">
+          <option value="agua">Agua</option><option value="caminar">Caminar</option><option value="leer">Leer</option>
+          <option value="deporte">Deporte</option><option value="dormir">Dormir</option><option value="meditar">Meditar</option>
+          <option value="comer">Comer sano</option><option value="estudiar">Estudiar</option><option value="sinmovil">Sin móvil</option>
+          <option value="dinero">Ahorrar</option><option value="corazon">Cuidarme</option><option value="check">Otro</option>
+        </select>
         <input id="habitText" placeholder="Nuevo hábito (p. ej. Beber 2 L de agua)" aria-label="Nuevo hábito" required maxlength="60">
         <button class="btn light" type="submit"><svg><use href="#i-plus"/></svg>Añadir</button>
       </form>
@@ -199,17 +211,20 @@
         <label>Tu nombre <input id="setName" maxlength="30" placeholder="Para saludarte"></label>
         <label>Color de acento
           <select id="setAccent">
-            <option value="coral">Coral (como el vídeo)</option>
+            <option value="coral">Cristal transparente</option>
+            <option value="rosa">Rosa coral</option>
             <option value="ambar">Ámbar (como Fuego lento)</option>
             <option value="violeta">Violeta</option>
             <option value="menta">Menta</option>
           </select>
         </label>
-        <label class="check"><input type="checkbox" id="setWeather"> Mostrar el tiempo (usa tu ubicación y Open-Meteo, sin cuenta)</label>
+        <label class="check web-only"><input type="checkbox" id="setWeather"> Mostrar el tiempo (usa tu ubicación y Open-Meteo, sin cuenta)</label>
       </div>
       <div class="glass card form">
         <h3>Tus datos</h3>
-        <p class="muted">Todo se guarda solo en este navegador. Para pasarlo del ordenador al móvil, descarga una copia y ábrela en el otro.</p>
+        <p class="muted web-only">Todo se guarda solo en este navegador. Para pasarlo del ordenador al móvil, descarga una copia y ábrela en el otro.</p>
+        <p class="muted claude-only">Tu panel se guarda en tu cuenta de Claude, en un espacio privado que solo ves tú, y se sincroniza solo entre tu ordenador y tu móvil.</p>
+        <p class="sync"><span class="dot"></span><span id="syncState">Todo guardado en este dispositivo</span></p>
         <div class="row gap wrap">
           <button class="btn light" type="button" id="exportBtn">Descargar copia</button>
           <label class="btn ghost file">Restaurar copia<input type="file" id="importFile" accept="application/json,.json" hidden></label>
@@ -219,7 +234,13 @@
       </div>
       <div class="glass card form">
         <h3>Tenerlo siempre a mano</h3>
-        <ul class="tips">
+        <ul class="tips claude-only">
+          <li><b>Ordenador:</b> en la app de escritorio de Claude, pulsa <i>Instalar en el ordenador</i> y tendrás Mi panel en su propia ventana, con su icono.</li>
+          <li><b>Móvil:</b> abre la app de Claude y busca «Mi panel» en tus artifacts. Verás lo mismo que en el ordenador.</li>
+          <li><b>Atajo:</b> <kbd>Ctrl K</kbd> (o <kbd>⌘ K</kbd>) abre el buscador para lanzar cualquier app.</li>
+        </ul>
+        <button class="btn light claude-only" type="button" data-install hidden><svg><use href="#i-pc"/></svg><span>Instalar en el ordenador</span></button>
+        <ul class="tips web-only">
           <li><b>Ordenador:</b> en Chrome o Edge, menú ⋮ → <i>Instalar Mi panel</i>. Luego ponlo como página de inicio (Ajustes → Al iniciar → abrir esta página).</li>
           <li><b>iPhone:</b> en Safari, botón Compartir → <i>Añadir a pantalla de inicio</i>.</li>
           <li><b>Android:</b> en Chrome, menú ⋮ → <i>Añadir a pantalla de inicio</i> o <i>Instalar app</i>.</li>
@@ -241,7 +262,7 @@
   <form id="appForm" method="dialog" class="form">
     <h3 id="appDlgTitle">Añadir app</h3>
     <div class="row gap">
-      <label class="narrow">Icono <input id="aEmoji" maxlength="4" placeholder="🚀"></label>
+      <div class="preview" id="aPreview" aria-hidden="true"></div>
       <label class="grow">Nombre <input id="aName" required maxlength="30"></label>
     </div>
     <label>Enlace <input id="aUrl" required placeholder="https://… o obsidian://…" inputmode="url"></label>
@@ -251,9 +272,8 @@
         <select id="aDev"><option value="ambos">Ordenador y móvil</option><option value="pc">Solo ordenador</option><option value="movil">Solo móvil</option></select>
       </label>
     </div>
-    <label>Color
-      <div class="swatches" id="aColor"></div>
-    </label>
+    <p class="muted small-txt">El logo sale solo a partir del enlace o del nombre. Si la app no tiene logo, se usa su inicial con este color:</p>
+    <div class="swatches" id="aColor"></div>
     <datalist id="catList"></datalist>
     <div class="row gap end">
       <button class="btn danger" type="button" id="aDelete" hidden>Quitar</button>
@@ -264,4 +284,15 @@
   </form>
 </dialog>
 
+<dialog id="askDlg" class="glass-dlg">
+  <form method="dialog" class="form ask">
+    <p id="askMsg"></p>
+    <div class="row gap end">
+      <button class="btn ghost" value="no">Cancelar</button>
+      <button class="btn light" value="ok" id="askOk">Sí</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="logos.js"></script>
 <script src="app.js"></script>

@@ -1,4 +1,10 @@
-/* Mi panel · estilo "cristal cálido" (inspirado en dashboards glassmorphism).
+/* VOICE everyday: herramienta personal, tranquila y brillante
+   IDEA una lámina de cristal esmerilado sobre luces de colores, como un widget de sistema
+   PICTURE el propio panel: anillo de progreso, calendario y apps en vidrio
+   COLOUR noche #0D0A12, coral, ámbar, rosa y turquesa difuminados; tinta blanca
+   TYPE fuente del sistema (SF / Segoe), pesos 600–700 para cifras
+   LAYOUT escritorio: barra lateral flotante + rejilla; móvil: una columna y barra inferior flotante */
+/* Mi panel · estilo cristal (inspirado en dashboards glassmorphism).
    Fondo carbón-granate con halos suaves, tarjetas de cristal esmerilado, acento coral, verde para subidas.
    Escritorio (≥ 900 px): barra lateral. Móvil: barra inferior. Sin fuentes de red. */
 :root{
@@ -302,4 +308,158 @@ input[type=date]{color-scheme:dark}
 }
 @supports not (backdrop-filter:blur(1px)){
   .glass{background:rgba(44,24,32,.92)}
+}
+
+
+/* =========================================================
+   Acabado cristal 2.0: luces de colores detrás, láminas de vidrio delante
+   ========================================================= */
+:root{--glass-hi:rgba(255,255,255,.34);--glass-edge:rgba(255,255,255,.2);--bg:#0D0A12}
+html{background:var(--bg)}
+body{background:transparent}
+.bg{background:
+    radial-gradient(38vmax 34vmax at 12% 18%, color-mix(in srgb,var(--accent) 75%,transparent), transparent 70%),
+    radial-gradient(34vmax 30vmax at 88% 8%, rgba(244,63,94,.55), transparent 70%),
+    radial-gradient(40vmax 34vmax at 78% 88%, rgba(20,184,166,.42), transparent 70%),
+    radial-gradient(36vmax 30vmax at 22% 92%, rgba(242,169,59,.45), transparent 70%),
+    linear-gradient(160deg,#1A1020,#0D0A12 60%)}
+.bg::before,.bg::after{content:"";position:absolute;border-radius:50%;opacity:.75;will-change:transform}
+.bg::before{width:46vmax;height:46vmax;left:30%;top:20%;background:radial-gradient(circle,color-mix(in srgb,var(--accent-2) 60%,transparent),transparent 65%);animation:drift 26s ease-in-out infinite alternate}
+.bg::after{width:40vmax;height:40vmax;right:-8vmax;top:40%;background:radial-gradient(circle,rgba(168,85,247,.38),transparent 65%);animation:drift 32s ease-in-out infinite alternate-reverse}
+@keyframes drift{from{transform:translate(-6vmax,-4vmax) scale(1)}to{transform:translate(8vmax,6vmax) scale(1.15)}}
+
+.glass{position:relative;
+  background:
+    radial-gradient(120% 70% at 0% 0%,rgba(255,255,255,.16),transparent 55%),
+    linear-gradient(150deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 60%,rgba(255,255,255,.07));
+  border:1px solid var(--glass-edge);
+  -webkit-backdrop-filter:blur(30px) saturate(185%);backdrop-filter:blur(30px) saturate(185%);
+  box-shadow:inset 0 1px 0 var(--glass-hi),inset 1px 0 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(0,0,0,.18),0 30px 60px -32px rgba(0,0,0,.65)}
+
+/* Barra lateral flotante de vidrio */
+.side{margin:12px 0 12px 12px;height:calc(100vh - 24px);top:12px;border-radius:26px;border:1px solid var(--glass-edge);
+  background:linear-gradient(170deg,rgba(255,255,255,.12),rgba(255,255,255,.04));
+  -webkit-backdrop-filter:blur(34px) saturate(185%);backdrop-filter:blur(34px) saturate(185%);
+  box-shadow:inset 0 1px 0 var(--glass-hi),0 30px 60px -30px rgba(0,0,0,.6)}
+.shell{grid-template-columns:calc(var(--side) + 12px) 1fr}
+.nav button[aria-current="page"]{background:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 16px -8px rgba(0,0,0,.5);color:#fff}
+.nav button[aria-current="page"] svg{color:var(--accent-2)}
+.search,.side-foot{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.install{margin-top:-4px}
+.ws-logo{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 20px -6px var(--accent)}
+
+/* Héroe: vidrio teñido */
+.hero{background:
+    radial-gradient(90% 90% at 100% 0%,rgba(255,255,255,.28),transparent 55%),
+    linear-gradient(125deg,color-mix(in srgb,var(--accent-deep) 60%,transparent),color-mix(in srgb,var(--accent) 38%,transparent));
+  border-color:rgba(255,255,255,.3)}
+.hero::after{background:radial-gradient(circle,rgba(255,255,255,.3),transparent 62%)}
+.ring::before{background:linear-gradient(160deg,rgba(70,34,48,.92),rgba(36,16,26,.94));border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.ring.big::before{background:linear-gradient(160deg,rgba(48,26,40,.94),rgba(22,12,18,.96))}
+.cal-day b{box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+
+/* Botones de vidrio */
+.btn{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.22);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.btn:hover{background:rgba(255,255,255,.18)}
+.btn.light{background:linear-gradient(180deg,#fff,#FFE9E4);color:#2A0E16;box-shadow:inset 0 -1px 0 rgba(0,0,0,.08),0 8px 20px -10px rgba(255,255,255,.6)}
+.btn.ghost{background:rgba(255,255,255,.12)}
+.chip{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.chip.on{background:rgba(255,255,255,.92)}
+input,select,textarea{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16)}
+
+/* Iconos con reflejo */
+.tile .ico,.reco .ico,#palList .ico{position:relative;overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 6px rgba(0,0,0,.18),0 12px 24px -12px var(--c)}
+.tile .ico::after,.reco .ico::after{content:"";position:absolute;left:0;right:0;top:0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0));border-radius:inherit;pointer-events:none}
+.tile{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.tile:hover{background:rgba(255,255,255,.14)}
+.stat .ic{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 22px -10px var(--g1)}
+.hbox{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16)}
+.hbox.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.bar i{box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+
+/* Diálogos y aviso */
+.glass-dlg{background:linear-gradient(160deg,rgba(60,36,48,.72),rgba(28,16,24,.78));border-color:rgba(255,255,255,.24);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 40px 90px -20px rgba(0,0,0,.8);-webkit-backdrop-filter:blur(36px) saturate(180%);backdrop-filter:blur(36px) saturate(180%)}
+.ask{padding:22px}
+.ask p{color:var(--fg);font-size:16px;margin:0 0 6px}
+.sync{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.sync .dot{width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 0 4px color-mix(in srgb,var(--up) 25%,transparent)}
+
+@media (max-width:899px){
+  .shell{grid-template-columns:1fr}
+  .tabbar{background:linear-gradient(170deg,rgba(255,255,255,.16),rgba(255,255,255,.06));border-color:rgba(255,255,255,.24);border-radius:26px;
+    -webkit-backdrop-filter:blur(34px) saturate(190%);backdrop-filter:blur(34px) saturate(190%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 18px 40px -12px rgba(0,0,0,.7)}
+  .tabbar button[aria-current="page"]{background:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+  .tile{background:none;border-color:transparent;box-shadow:none}
+}
+@media (prefers-reduced-motion:reduce){.bg::before,.bg::after{animation:none}}
+
+/* =========================================================
+   Cristal transparente 3.0: vidrio neutro (sin tinte rosa) y logos reales
+   El acento por defecto ("coral" guardado) ahora es cristal; "rosa" recupera el coral.
+   ========================================================= */
+:root{--accent:#DCE6F5;--accent-2:#FFFFFF;--accent-deep:#64748B;--on-accent:#0B0D12;
+  --fg:#F4F7FB;--muted:rgba(228,236,247,.66);--faint:rgba(228,236,247,.4);--bg:#0B0D12}
+:root[data-accent="rosa"]{--accent:#FF7A6B;--accent-2:#FFB199;--accent-deep:#8E2C47;--on-accent:#fff}
+.bg{background:
+    radial-gradient(38vmax 34vmax at 10% 15%, rgba(59,130,246,.42), transparent 70%),
+    radial-gradient(34vmax 30vmax at 90% 10%, rgba(168,85,247,.34), transparent 70%),
+    radial-gradient(40vmax 34vmax at 80% 90%, rgba(20,184,166,.36), transparent 70%),
+    radial-gradient(34vmax 30vmax at 18% 95%, rgba(245,158,11,.26), transparent 70%),
+    linear-gradient(160deg,#111522,#0B0D12 60%)}
+.bg::before{background:radial-gradient(circle,rgba(255,255,255,.14),transparent 65%)}
+.bg::after{background:radial-gradient(circle,rgba(56,189,248,.26),transparent 65%)}
+
+/* Héroe y piezas: vidrio claro, sin color propio */
+.hero{background:
+    radial-gradient(90% 90% at 100% 0%,rgba(255,255,255,.26),transparent 55%),
+    linear-gradient(140deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 60%,rgba(255,255,255,.09));
+  border-color:rgba(255,255,255,.28)}
+.ring::before{background:linear-gradient(160deg,rgba(40,46,60,.92),rgba(16,19,26,.95))}
+.ring.big::before{background:linear-gradient(160deg,rgba(34,40,52,.94),rgba(12,14,20,.96))}
+.cal-day b{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);color:#fff}
+.ws-logo{background:linear-gradient(150deg,rgba(255,255,255,.3),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.ws-logo svg{color:#fff;width:18px;height:18px}
+.avatar{background:rgba(255,255,255,.88);color:var(--on-accent)}
+.btn.light{background:linear-gradient(180deg,#fff,#E8EDF4);color:#0B0D12}
+.chip.on{color:#0B0D12}
+.tick:checked{background:#fff;border-color:#fff}
+.tick:checked::after{border-color:#0B0D12}
+.hbox.on{background:rgba(255,255,255,.88);color:#0B0D12;border-color:transparent}
+:root[data-accent="rosa"] .hbox.on,:root[data-accent="rosa"] .tick:checked{background:var(--accent);border-color:var(--accent)}
+.bar i{background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.18))}
+.bar.today i{background:linear-gradient(180deg,#fff,var(--accent))}
+.stat .ic{background:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 22px -14px var(--g1)}
+.stat .ic svg{color:var(--g1)}
+.glass-dlg{background:linear-gradient(160deg,rgba(40,46,60,.72),rgba(16,19,26,.8))}
+.toast{color:#0B0D12}
+
+/* Logos en cuadrados de cristal */
+.ico{position:relative;display:grid;place-items:center;overflow:hidden;
+  background:linear-gradient(150deg,rgba(255,255,255,.24),rgba(255,255,255,.06) 60%,rgba(255,255,255,.1))!important;
+  border:1px solid rgba(255,255,255,.28);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(0,0,0,.15),0 12px 26px -14px var(--c,#fff)!important;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.ico::after{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0))!important}
+.ico svg.bl{width:52%;height:52%;fill:var(--c);stroke:none;filter:drop-shadow(0 2px 6px color-mix(in srgb,var(--c) 45%,transparent))}
+.ico svg.gl{width:56%;height:56%;fill:none;stroke:var(--c);stroke-width:2}
+.ico.mono{color:var(--c);font-weight:700;font-size:22px}
+.tiles.small .ico.mono{font-size:19px}
+#palList .ico svg{width:60%;height:60%}
+#palList .ico.mono{font-size:14px}
+#palList .ico>svg:not(.bl):not(.gl){color:#fff}
+.preview .ico{width:52px;height:52px;border-radius:15px;font-size:22px}
+.preview{flex:none;align-self:flex-end}
+.hic{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:10px;background:linear-gradient(150deg,rgba(255,255,255,.2),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.hic svg.gl{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:1.8}
+.streak{width:13px;height:13px;vertical-align:-2px;margin-right:3px;color:#F59E0B}
+#habitIcon{flex:0 0 140px}
+
+/* Fuego lento dentro del panel */
+.flwrap{padding:0;overflow:hidden;height:calc(100dvh - 130px);min-height:520px}
+.flwrap iframe{display:block;width:100%;height:100%;border:0;background:#EDF1F4}
+@media (max-width:899px){
+  .fl-mode main{padding-bottom:0}
+  .flwrap{height:calc(100dvh - 104px - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:420px;border-radius:20px}
 }
