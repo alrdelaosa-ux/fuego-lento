@@ -6,7 +6,8 @@
 <title>Mi panel</title>
 <meta name="claude:search" content="Panel personal de cristal esmerilado para ordenador y móvil: lanzador de apps, tareas con fechas, hábitos con rachas, temporizador de foco tipo pomodoro y notas. Fondo de colores difuminados tras paneles translúcidos, barra lateral en escritorio y barra inferior en el móvil. Incluye una lista de apps recomendadas. Parecido a una página de inicio o dashboard personal.">
 <meta name="description" content="Tu panel personal: apps, tareas, hábitos, foco, notas y tu cartera de Fuego lento. Sin cuentas y sin internet.">
-<meta name="theme-color" content="#0B0D12">
+<meta name="theme-color" content="#F2F2F7">
+<meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -209,13 +210,20 @@
       <div class="glass card form">
         <h3>Tú</h3>
         <label>Tu nombre <input id="setName" maxlength="30" placeholder="Para saludarte"></label>
+        <label>Aspecto
+          <select id="setTheme">
+            <option value="auto">Automático (como tu sistema)</option>
+            <option value="claro">Claro</option>
+            <option value="oscuro">Oscuro</option>
+          </select>
+        </label>
         <label>Color de acento
           <select id="setAccent">
-            <option value="coral">Cristal transparente</option>
-            <option value="rosa">Rosa coral</option>
-            <option value="ambar">Ámbar (como Fuego lento)</option>
-            <option value="violeta">Violeta</option>
-            <option value="menta">Menta</option>
+            <option value="coral">Azul</option>
+            <option value="violeta">Índigo</option>
+            <option value="menta">Verde</option>
+            <option value="ambar">Naranja (como Fuego lento)</option>
+            <option value="rosa">Rosa</option>
           </select>
         </label>
         <label class="check web-only"><input type="checkbox" id="setWeather"> Mostrar el tiempo (usa tu ubicación y Open-Meteo, sin cuenta)</label>
