@@ -37,10 +37,10 @@ jobs:
           xcrun simctl boot "$ID"
           xcodebuild -project Horizonte.xcodeproj -scheme Horizonte -configuration Debug -sdk iphonesimulator \
             -destination "id=$ID" -derivedDataPath out CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD"
-          xcrun simctl bootstatus "$ID" -b | tail -1
+          xcrun simctl bootstatus "$ID" -b > /dev/null
           xcrun simctl install "$ID" out/Build/Products/Debug-iphonesimulator/Horizonte.app
           mkdir shots
-          shot() { xcrun simctl launch --terminate-running-process "$ID" app.horizonte.pulsera "${@:2}"; sleep 8; xcrun simctl io "$ID" screenshot "shots/$1.png"; xcrun simctl spawn "$ID" launchctl list | grep -q horizonte; }
+          shot() { xcrun simctl launch --terminate-running-process "$ID" app.horizonte.pulsera "${@:2}"; sleep 8; xcrun simctl io "$ID" screenshot "shots/$1.png"; xcrun simctl spawn "$ID" launchctl list | grep horizonte > /dev/null; }
           shot vacia
           shot hoy -demo -tab 0
           shot sueno -demo -tab 1
