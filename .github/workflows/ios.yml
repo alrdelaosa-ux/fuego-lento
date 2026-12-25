@@ -1,0 +1,44 @@
+name: App de iPhone
+on:
+  push:
+    branches: [claude/busy-ride-pjl41v]
+    paths: [ios/**, .github/workflows/ios.yml]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: cd ios && xcodegen
+      - name: Compilar para iPhone, sin firmar
+        run: |
+          cd ios
+          set -o pipefail
+          xcodebuild -project Horizonte.xcodeproj -scheme Horizonte -configuration Release -sdk iphoneos \
+            -destination generic/platform=iOS -derivedDataPath out CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|BUILD" 
+          mkdir Payload && cp -R out/Build/Products/Release-iphoneos/Horizonte.app Payload/
+          zip -qry Horizonte.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: Horizonte, path: ios/Horizonte.ipa }
+      - name: Capturas en el simulador con datos inventados
+        run: |
+          cd ios
+          set -o pipefail
+          xcodebuild -project Horizonte.xcodeproj -scheme Horizonte -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath out CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD"
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][-1])")
+          xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" out/Build/Products/Debug-iphonesimulator/Horizonte.app
+          mkdir shots
+          xcrun simctl launch "$ID" app.horizonte.pulsera -demo; sleep 8
+          xcrun simctl io "$ID" screenshot shots/demo.png
+          xcrun simctl terminate "$ID" app.horizonte.pulsera
+          xcrun simctl launch "$ID" app.horizonte.pulsera; sleep 5
+          xcrun simctl io "$ID" screenshot shots/vacia.png
+          xcrun simctl spawn "$ID" launchctl list | grep horizonte
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: capturas, path: ios/shots }
