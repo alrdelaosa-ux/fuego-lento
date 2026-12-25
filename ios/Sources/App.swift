@@ -28,76 +28,133 @@ func num(_ v: Double?, _ digits: Int = 0) -> String {
 let es = Locale(identifier: "es_ES")
 
 struct Home: View {
-    @EnvironmentObject var store: Store
     @EnvironmentObject var band: Band
+    @Environment(\.scenePhase) private var phase
+    @State private var tab = UserDefaults.standard.integer(forKey: "tab")   // «-tab 1» en las capturas
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 28) {
-                    BandCard()
-                    if let n = store.sortedDays.first(where: { $0.sleepStart != nil }) { Night(day: n) }
-                    if let d = store.sortedDays.first { Today(day: d) }
-                    if !store.sessions.isEmpty { sessions }
-                    if store.days.count > 1 { history }
-                    if !store.days.isEmpty { export }
-                    Text("Usa el kit Bluetooth de Polar, © Polar Electro Oy. Horizonte no es una app de Polar.")
-                        .font(.footnote).foregroundColor(.soft)
-                }
-                .padding(20)
-            }
-            .background(Color.ground.ignoresSafeArea())
-            .navigationTitle("Horizonte")
+        TabView(selection: $tab) {
+            page("Hoy") { TodayTab() }.tabItem { Label("Hoy", systemImage: "sun.horizon.fill") }.tag(0)
+            page("Sueño") { SleepTab() }.tabItem { Label("Sueño", systemImage: "moon.fill") }.tag(1)
+            page("Entrenos") { TrainingTab() }.tabItem { Label("Entrenos", systemImage: "figure.run") }.tag(2)
+            page("Días") { DaysTab() }.tabItem { Label("Días", systemImage: "calendar") }.tag(3)
         }
         .fontDesign(.rounded).tint(.sun).foregroundColor(.ink)
+        .onChange(of: phase) { if $0 == .active { band.refreshIfStale(); Renewal.schedule() } }
     }
 
-    var sessions: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Entrenos").font(.title2.bold())
-            ForEach(store.sortedSessions.prefix(10)) { s in
-                HStack {
-                    RoundedRectangle(cornerRadius: 3).fill(s.meters > 0 ? Color.sun : .coral).frame(width: 5, height: 38)
-                    VStack(alignment: .leading) {
-                        Text(s.start.formatted(.dateTime.weekday(.wide).day().month().locale(es)))
-                        Text([hm(s.seconds), s.meters > 0 ? num(s.meters / 1000, 1) + " km" : nil, s.kcal > 0 ? "\(s.kcal) kcal" : nil]
-                            .compactMap { $0 }.joined(separator: " · ")).font(.subheadline).foregroundColor(.soft)
-                    }
-                    Spacer()
-                    if s.hrAvg > 0 { Text("\(s.hrAvg) ppm").monospacedDigit().foregroundColor(.coral) }
-                }
-            }
-        }
-    }
-
-    var history: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Días guardados").font(.title2.bold())
-            ForEach(store.sortedDays) { d in
-                NavigationLink { DayView(day: d) } label: {
-                    HStack {
-                        Text(dayName(d.id)).foregroundColor(.ink)
-                        Spacer()
-                        if d.asleep > 0 { Text(hm(d.asleep)).foregroundColor(.night) }
-                        Text(d.steps.map { num(Double($0)) } ?? "–").monospacedDigit().foregroundColor(.sun).frame(width: 66, alignment: .trailing)
-                    }.padding(.vertical, 5)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder var export: some View {
-        if let url = store.exportFile() {
-            ShareLink(item: url) { Label("Exportar mis datos", systemImage: "square.and.arrow.up").frame(minHeight: 44) }
+    private func page<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
+        NavigationStack {
+            ScrollView { VStack(alignment: .leading, spacing: 30, content: content).padding(20) }
+                .background(Color.ground.ignoresSafeArea()).navigationTitle(title)
+                .toolbarBackground(Color.ground, for: .navigationBar, .tabBar)
         }
     }
 }
+
+struct TodayTab: View {
+    @EnvironmentObject var store: Store
+    var body: some View {
+        if !store.days.isEmpty { Horizon() }
+        BandCard()
+        RenewalNote()
+        if store.days.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Antes de conectar").font(.title2.bold())
+                Text("1. Cierra Polar Flow del todo.\n2. Ten la pulsera puesta y cerca.\n3. Pulsa Conectar y elige la tuya.").lineSpacing(5)
+                Text("Horizonte solo lee. No borra ni reinicia la pulsera, y tus datos se quedan en este iPhone.").foregroundColor(.soft)
+            }
+        }
+        if let d = store.sortedDays.first {
+            Today(day: d)
+            if let l = d.hrLine, l.contains(where: { $0 > 0 }) { HeartDay(line: l) }
+        }
+    }
+}
+
+struct SleepTab: View {
+    @EnvironmentObject var store: Store
+    var body: some View {
+        let nights = store.sortedDays.filter { $0.asleep > 0 }
+        if let n = nights.first {
+            Night(day: n)
+            if nights.count > 1 {
+                Trend(title: "Horas dormidas", days: nights, color: .night, bars: true, unit: "h") { Double($0.asleep) / 3600 }
+                Trend(title: "Variabilidad del pulso", days: nights, color: .mint, bars: false, unit: "ms") { $0.hrv }
+                Trend(title: "Pulso de noche", days: nights, color: .coral, bars: false, unit: "ppm") { $0.nightHR }
+            }
+        } else { Empty(text: "Aquí verás tus noches cuando conectes la pulsera. La última suele estar lista un rato después de despertarte.") }
+    }
+}
+
+struct TrainingTab: View {
+    @EnvironmentObject var store: Store
+    var body: some View {
+        if store.sessions.isEmpty { Empty(text: "Aquí verás los entrenos que grabe la pulsera.") } else {
+            let week = store.sortedSessions.filter { $0.start > Date().addingTimeInterval(-7 * 86400) }
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Últimos 7 días").font(.title2.bold())
+                Text(hm(week.reduce(0) { $0 + $1.seconds })).font(.system(size: 46, weight: .bold, design: .rounded)).foregroundColor(.coral)
+                Figures(items: [("Entrenos", "\(week.count)"), ("Calorías", num(Double(week.reduce(0) { $0 + $1.kcal }))),
+                                ("Distancia", num(week.reduce(0) { $0 + $1.meters } / 1000, 1) + " km"),
+                                ("Carga", num(week.compactMap(\.load).reduce(0, +)))])
+            }
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Todos").font(.title2.bold())
+                ForEach(store.sortedSessions) { SessionRow(s: $0) }
+            }
+        }
+    }
+}
+
+struct SessionRow: View {
+    let s: Session
+    var body: some View {
+        HStack(spacing: 12) {
+            RoundedRectangle(cornerRadius: 3).fill(s.meters > 0 ? Color.sun : .coral).frame(width: 5, height: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(s.start.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(es)).capitalizedFirst)
+                Text([hm(s.seconds), s.meters > 0 ? num(s.meters / 1000, 1) + " km" : nil, s.kcal > 0 ? "\(s.kcal) kcal" : nil]
+                    .compactMap { $0 }.joined(separator: ", ")).font(.subheadline).foregroundColor(.soft)
+            }
+            Spacer(minLength: 0)
+            if s.hrAvg > 0 { Text("\(s.hrAvg) ppm").monospacedDigit().foregroundColor(.coral) }
+        }.accessibilityElement(children: .combine)
+    }
+}
+
+struct DaysTab: View {
+    @EnvironmentObject var store: Store
+    var body: some View {
+        if store.days.isEmpty { Empty(text: "Cada día que leas de la pulsera se queda guardado aquí.") } else {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(store.sortedDays) { d in
+                    NavigationLink { DayView(day: d) } label: {
+                        HStack {
+                            Text(dayName(d.id)).foregroundColor(.ink)
+                            Spacer()
+                            if d.asleep > 0 { Text(hm(d.asleep)).foregroundColor(.night) }
+                            Text(d.steps.map { num(Double($0)) } ?? "–").monospacedDigit().foregroundColor(.sun).frame(width: 70, alignment: .trailing)
+                        }.frame(minHeight: 46)
+                    }
+                }
+            }
+            if let url = store.exportFile() {
+                ShareLink(item: url) { Label("Exportar mis datos", systemImage: "square.and.arrow.up").frame(minHeight: 44) }
+            }
+        }
+        Text("Usa el kit Bluetooth de Polar, © Polar Electro Oy. Horizonte no es una app de Polar.").font(.footnote).foregroundColor(.soft)
+    }
+}
+
+struct Empty: View { let text: String; var body: some View { Text(text).foregroundColor(.soft).lineSpacing(3) } }
+extension String { var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() } }
 
 func dayName(_ id: String) -> String {
     guard let d = Store.key.date(from: id) else { return id }
     if Calendar.current.isDateInToday(d) { return "Hoy" }
     if Calendar.current.isDateInYesterday(d) { return "Ayer" }
-    return d.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(es))
+    return d.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(es)).capitalizedFirst
 }
 
 struct BandCard: View {
@@ -232,6 +289,7 @@ struct DayView: View {
             VStack(alignment: .leading, spacing: 28) {
                 if day.sleepStart != nil { Night(day: day) }
                 Today(day: day)
+                if let l = day.hrLine, l.contains(where: { $0 > 0 }) { HeartDay(line: l) }
             }.padding(20)
         }.background(Color.ground.ignoresSafeArea()).navigationBarTitleDisplayMode(.inline)
     }

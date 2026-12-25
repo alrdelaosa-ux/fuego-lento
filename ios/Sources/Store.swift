@@ -12,6 +12,7 @@ struct Day: Codable, Identifiable {
     var steps: Int?, meters: Double?
     var kcalActive: Int?, kcalTraining: Int?, kcalBase: Int?
     var hrMin: Int?, hrMax: Int?
+    var hrLine: [Int]?                // pulso medio cada 10 min; 0 = sin dato
 
     func seconds(_ kind: String) -> Int {
         guard let p = phases, let s = sleepStart, let e = sleepEnd else { return 0 }
@@ -109,7 +110,7 @@ final class Store: ObservableObject {
     /// Datos inventados, solo para ver el diseño en el simulador.
     private func loadDemo() {
         let cal = Calendar.current
-        for i in 0..<9 {
+        for i in 0..<16 {
             let d = cal.date(byAdding: .day, value: -i, to: Date())!
             let id = Self.key.string(from: d)
             let end = cal.date(bySettingHour: 7, minute: 10 + i * 3, second: 0, of: d)!
@@ -121,14 +122,19 @@ final class Store: ObservableObject {
                 }
             }
             days[id] = Day(id: id, sleepStart: start, sleepEnd: end, phases: p, skinTemp: 34.8, skinTempDelta: 0.2,
-                           recharge: 3 + i % 4, ans: 2.4, nightHR: Double(51 + i % 4), hrv: Double(58 - i * 2), breaths: 13.8,
+                           recharge: 3 + i % 4, ans: 2.4, nightHR: Double(51 + i % 4), hrv: Double(58 - (i * 7) % 15), breaths: 13.8,
                            steps: 6200 + (i * 2731) % 6000, meters: 5100, kcalActive: 540, kcalTraining: 310, kcalBase: 1720,
-                           hrMin: 48, hrMax: 158)
+                           hrMin: 48, hrMax: 158,
+                           hrLine: (0..<144).map { m in
+                               if i == 0 && m > 118 { return 0 }
+                               let base = m < 43 ? 52 : 74, wave = Int(9 * sin(Double(m) / 5)) + (m * 37) % 7
+                               return m > 108 && m < 115 ? 138 + wave : base + (m < 43 ? wave / 4 : wave)
+                           })
         }
-        for i in [1, 4] {
+        for i in [1, 3, 4, 8, 10, 13] {
             let s = cal.date(byAdding: .day, value: -i, to: Date())!
-            sessions["demo\(i)"] = Session(id: "demo\(i)", start: s, seconds: 2520 + i * 300, meters: i == 1 ? 0 : 6400,
-                                           kcal: 390, hrAvg: 134, hrMax: 168, sport: i == 1 ? 15 : 1, load: 62)
+            sessions["demo\(i)"] = Session(id: "demo\(i)", start: s, seconds: 2520 + i * 300, meters: i % 2 == 1 ? 0 : 6400,
+                                           kcal: 390, hrAvg: 134, hrMax: 168, sport: i % 2 == 1 ? 15 : 1, load: Double(48 + i * 5))
         }
     }
 }

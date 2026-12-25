@@ -66,6 +66,12 @@ final class Band: ObservableObject {
         if let id = bandId { connect(id) } else { scan() }
     }
 
+    /// Al abrir la app: solo si ya hay pulsera y la última lectura tiene más de una hora.
+    func refreshIfStale() {
+        guard bandId != nil, !busy, Date().timeIntervalSince(lastSync ?? .distantPast) > 3600 else { return }
+        start()
+    }
+
     func forget() {
         guard !busy else { return }
         if let id = bandId { try? api?.disconnectFromDevice(id) }
@@ -188,6 +194,7 @@ final class Band: ObservableObject {
                 if let lo = v.min(), let hi = v.max() {
                     try self.store.saveRaw(r, day: key, kind: "pulso")
                     day.hrMin = min(day.hrMin ?? lo, lo); day.hrMax = max(day.hrMax ?? hi, hi)
+                    day.hrLine = Self.line(r, over: day.hrLine)
                 }
             }
             await attempt("\(key) latidos") {
@@ -234,6 +241,20 @@ final class Band: ObservableObject {
         } else {
             state = .failed("He guardado lo que he podido, pero \(errors) \(errors == 1 ? "lectura ha fallado" : "lecturas han fallado"). Abajo está el detalle.")
         }
+    }
+
+    /// Media cada 10 minutos. Con mucha actividad la pulsera guarda un valor por segundo; si no, uno cada 5 minutos.
+    private static func line(_ days: [Polar247HrSamplesData], over old: [Int]?) -> [Int] {
+        var sum = [Int](repeating: 0, count: 144), n = sum
+        for s in days.flatMap(\.samples) {
+            let start = (s.time.hour ?? 0) * 3600 + (s.time.minute ?? 0) * 60 + (s.time.second ?? 0)
+            let step = s.triggerType == .highActivity ? 1 : 300
+            for (i, v) in s.hrSamples.enumerated() where v > 0 {
+                let slot = (start + i * step) / 600
+                if (0..<144).contains(slot) { sum[slot] += Int(v); n[slot] += 1 }
+            }
+        }
+        return (0..<144).map { n[$0] > 0 ? sum[$0] / n[$0] : (old?[safe: $0] ?? 0) }
     }
 
     private static func kind(_ s: PolarSleepData.SleepWakeState?) -> String {
@@ -296,3 +317,5 @@ extension Band: PolarBleApiObserver, PolarBleApiPowerStateObserver, PolarBleApiD
         }
     }
 }
+
+extension Array { subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil } }
