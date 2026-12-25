@@ -1,3 +1,6 @@
 *.pyw
 *.bat
 icons/*.ico
+ios/*.xcodeproj
+ios/Info.plist
+ios/out

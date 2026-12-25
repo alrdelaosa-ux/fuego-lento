@@ -1,0 +1,38 @@
+name: Horizonte
+options:
+  bundleIdPrefix: app.horizonte
+  deploymentTarget:
+    iOS: "16.4"
+packages:
+  PolarBleSdk:
+    url: https://github.com/polarofficial/polar-ble-sdk.git
+    exactVersion: 9.1.0
+targets:
+  Horizonte:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    dependencies:
+      - package: PolarBleSdk
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.horizonte.pulsera
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Horizonte
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: es
+        NSBluetoothAlwaysUsageDescription: Horizonte usa el Bluetooth para leer los datos de tu pulsera y guardarlos en este iPhone.
+        UIBackgroundModes: [bluetooth-central]
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
